@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration;
 
 pub type Res<T> = Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
@@ -31,12 +32,18 @@ fn home() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).into()
 }
 
+/// Downloads a file, with a few more tries when the connection drops.
 fn get(url: &str) -> Res<Vec<u8>> {
-    let o = Command::new("curl").args(["-sSfL", "--retry", "3", url]).output()?;
-    if !o.status.success() {
-        return Err(format!("{url}: {}", String::from_utf8_lossy(&o.stderr)).into());
+    let mut why = String::new();
+    for wait in [0, 2, 5, 15] {
+        std::thread::sleep(Duration::from_secs(wait));
+        let o = Command::new("curl").args(["-sSfL", "--retry", "3", url]).output()?;
+        if o.status.success() {
+            return Ok(o.stdout);
+        }
+        why = format!("{url}: {} {}", o.status, String::from_utf8_lossy(&o.stderr).trim());
     }
-    Ok(o.stdout)
+    Err(why.into())
 }
 
 fn hash(b: &[u8]) -> String {

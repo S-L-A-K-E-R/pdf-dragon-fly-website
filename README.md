@@ -5,6 +5,9 @@
 Change anything in a PDF. Click a word and type: the text keeps its own font, spacing and line breaks,
 because Dragonfly rewrites the text inside the file instead of covering it up.
 
+**[Open it in your browser](https://s-l-a-k-e-r.github.io/pdf-dragon-fly-website/)** or
+**[get the desktop app](https://github.com/s-l-a-k-e-r/pdf-dragon-fly-desktop/releases)**.
+
 Free, open source, and everything happens on your own device. No file is ever uploaded.
 
 ![Editing text in place](docs/edit.png)
