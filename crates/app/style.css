@@ -372,7 +372,8 @@ kbd { font: 600 12px Figtree, system-ui, sans-serif; color: var(--dim); backgrou
 .card-icon { color: var(--accent); margin-bottom: 6px; }
 .card-icon .icon { width: 22px; height: 22px; }
 footer { display: flex; flex-wrap: wrap; gap: 6px 26px; justify-content: center; color: var(--dim); margin-top: auto; }
-footer span { display: inline-flex; gap: 7px; align-items: center; }
+footer :is(span, a) { display: inline-flex; gap: 7px; align-items: center; }
+footer a { color: var(--text); }
 footer .icon { width: 15px; height: 15px; }
 
 /* ---- over everything ---- */

@@ -64,6 +64,9 @@ pub fn begin(a: App, g: Goal) {
     });
 }
 
+/// Where the installers are.
+const DESKTOP: &str = "https://github.com/s-l-a-k-e-r/pdf-dragon-fly-desktop/releases";
+
 fn example(a: App) {
     let data = js_sys::Uint8Array::from(include_bytes!("../example.pdf").as_slice());
     let f = host::Picked { name: "The dragonfly pond.pdf".into(), data, path: None };
@@ -119,6 +122,9 @@ pub fn Home() -> impl IntoView {
             <footer>
                 <span>{icon("lock")}"Your files stay on this device. Nothing is uploaded."</span>
                 <span>"Free and open source, for everyone."</span>
+                <Show when=|| !host::is_desktop()>
+                    <a href=DESKTOP target="_blank" rel="noopener">{icon("save")}"Get the desktop app"</a>
+                </Show>
             </footer>
         </div>
     }
