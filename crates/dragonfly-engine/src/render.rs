@@ -5,14 +5,14 @@ use crate::geom::{Mat, Rect};
 use hayro::hayro_interpret::InterpreterSettings;
 use hayro::hayro_syntax::Pdf;
 use hayro::kurbo::Affine;
-use hayro::vello_cpu::color::palette::css::WHITE;
+use hayro::vello_cpu::color::palette::css::{TRANSPARENT, WHITE};
 use hayro::vello_cpu::{Pixmap, RasterizerSettings, RenderContext, Resources, TargetInit};
 use hayro::{RenderCache, RenderSettings};
 
 pub struct Picture {
     pub width: u32,
     pub height: u32,
-    /// RGBA, top row first. The background is white, so nothing is transparent.
+    /// RGBA, top row first.
     pub rgba: Vec<u8>,
 }
 
@@ -58,6 +58,17 @@ const MAX_SIDE: f64 = 8000.0;
 
 /// Draws a page, or the part of it inside `clip` (in screen points).
 pub fn render(doc: &Doc, page: usize, scale: f64, clip: Option<Rect>) -> Result<Picture> {
+    draw(doc, page, scale, clip, true)
+}
+
+/// With `paper` the background is white, otherwise what is not drawn on stays see-through.
+pub(crate) fn draw(
+    doc: &Doc,
+    page: usize,
+    scale: f64,
+    clip: Option<Rect>,
+    paper: bool,
+) -> Result<Picture> {
     let (_, w, h) = display(doc, page)?;
     let clip = clip.unwrap_or(Rect::new(0.0, 0.0, w, h));
     let scale = scale.min(MAX_SIDE / clip.width().max(clip.height()).max(1.0));
@@ -81,7 +92,17 @@ pub fn render(doc: &Doc, page: usize, scale: f64, clip: Option<Rect>) -> Result<
     ctx.render_with(
         &mut pm,
         &mut Resources::default(),
-        RasterizerSettings { target_init: TargetInit::Clear(WHITE), ..Default::default() },
+        RasterizerSettings { target_init: TargetInit::Clear(if paper { WHITE } else { TRANSPARENT }), ..Default::default() },
     );
-    Ok(Picture { width: pw.into(), height: ph.into(), rgba: pm.data_as_u8_slice().to_vec() })
+    let mut rgba = pm.data_as_u8_slice().to_vec();
+    if !paper {
+        // Colours come out multiplied by their opacity.
+        for p in rgba.chunks_exact_mut(4).filter(|p| p[3] > 0 && p[3] < 255) {
+            let a = u32::from(p[3]);
+            for c in &mut p[..3] {
+                *c = (u32::from(*c) * 255 / a).min(255) as u8;
+            }
+        }
+    }
+    Ok(Picture { width: pw.into(), height: ph.into(), rgba })
 }

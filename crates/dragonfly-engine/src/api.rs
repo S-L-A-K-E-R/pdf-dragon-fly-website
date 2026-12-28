@@ -32,6 +32,7 @@ pub enum Req {
 
     EditOpen { doc: DocId, page: usize, block: usize },
     EditText { text: String },
+    /// The movement is in screen points.
     EditStyle { style: BlockStyle },
     /// Lays out again, after a font has arrived.
     EditAgain,
@@ -51,6 +52,8 @@ pub enum Req {
     AddText { doc: DocId, page: usize, font: String, text: NewText },
     /// Writes on many pages. `{n}` and `{total}` become page numbers.
     Stamp { doc: DocId, pages: Vec<usize>, font: String, text: NewText, place: Place },
+    /// The item without the page around it.
+    ShowItem { doc: DocId, page: usize, index: usize, scale: f64 },
     MoveItem { doc: DocId, page: usize, index: usize, by: Mat },
     RemoveItem { doc: DocId, page: usize, index: usize },
     /// Shows the attached picture in place of another.
@@ -350,6 +353,11 @@ impl Engine {
                 self.edit_again()
             }
             Req::EditStyle { style } => {
+                let e = self.edit.as_ref().ok_or(Error::Bad("No text is open for editing.".into()))?;
+                let (m, _, _) = display(&self.docs[&e.doc].doc, e.page)?;
+                let back = m.inverse().ok_or(Error::Bad("This page cannot be edited.".into()))?;
+                let (a, b) = (back.apply(style.dx, style.dy), back.apply(0.0, 0.0));
+                let style = BlockStyle { dx: a.0 - b.0, dy: a.1 - b.1, ..style };
                 self.editing()?.session.style = style;
                 self.edit_again()
             }
@@ -406,6 +414,13 @@ impl Engine {
                     }
                     Ok(())
                 })
+            }
+            Req::ShowItem { doc, page, index, scale } => {
+                self.finish_edit()?;
+                let o = self.get(doc)?;
+                let t = o.text(page)?;
+                let p = marks::alone(&mut o.doc, page, &t, index, scale)?;
+                Ok((Resp::Picture { width: p.width, height: p.height }, Some(p.rgba)))
             }
             Req::MoveItem { doc, page, index, by } => {
                 self.finish_edit()?;

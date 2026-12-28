@@ -136,12 +136,13 @@ fn moving_scaling_and_colouring_a_paragraph() {
     let d = a.open(BROWSER).doc;
     let b = a.page(d, 0).blocks.into_iter().find(|b| b.text.starts_with("Thank")).unwrap();
     a.ask(Req::EditOpen { doc: d, page: 0, block: b.index });
-    let style = BlockStyle { dx: 30.0, dy: -40.0, scale: 1.5, color: Some([0.8, 0.0, 0.1]) };
+    let style = BlockStyle { dx: 30.0, dy: 40.0, scale: 1.5, color: Some([0.8, 0.0, 0.1]) };
     a.ask(Req::EditStyle { style });
     a.ask(Req::EditDone);
     let n = a.page(d, 0).blocks.into_iter().find(|b| b.text.starts_with("Thank")).unwrap();
     assert!((n.size / b.size - 1.5).abs() < 0.01);
     assert!((n.corners[3].0 - b.corners[3].0 - 30.0).abs() < 0.1);
+    assert!((n.corners[3].1 - b.corners[3].1 - 40.0).abs() < b.size, "it moved down");
     assert_eq!(n.color, [0.8, 0.0, 0.1]);
 }
 
@@ -221,6 +222,34 @@ fn marks_can_be_added_moved_and_removed_after_reopening() {
     assert!((m.corners[0].1 - (it.corners[0].1 * 2.0 - 700.0)).abs() < 0.1);
     a.ask(Req::RemoveItem { doc: d, page: 0, index: m.index });
     assert!(a.page(d, 0).items.is_empty());
+}
+
+#[test]
+fn an_item_can_be_shown_on_its_own() {
+    let mut a = app();
+    let doc = a.open(OFFICE).doc;
+    let drawing = Drawing {
+        kind: "shape".into(),
+        path: vec![Seg::M(100.0, 100.0), Seg::L(200.0, 100.0), Seg::L(200.0, 150.0), Seg::Z],
+        fill: Some([1.0, 0.0, 0.0]),
+        stroke: None,
+        width: 1.0,
+        opacity: 1.0,
+        multiply: false,
+    };
+    a.ask(Req::AddDrawing { doc, page: 0, drawing });
+    let show = Req::Render { doc, page: 0, scale: 1.0, clip: None };
+    let before = (a.ask(Req::State { doc }), a.send(show.clone(), None).1);
+    let index = a.page(doc, 0).items[0].index;
+    let (r, px) = a.send(Req::ShowItem { doc, page: 0, index, scale: 1.0 }, None);
+    let Resp::Picture { width, height } = r else { panic!() };
+    assert!((98..=106).contains(&width) && (48..=56).contains(&height), "{width} {height}");
+    let px = px.unwrap();
+    let at = |x: u32, y: u32| &px[((y * width + x) * 4) as usize..][..4];
+    assert_eq!(at(80, 15), [255, 0, 0, 255]);
+    assert_eq!(at(10, 45)[3], 0, "no page behind it");
+    let after = (a.ask(Req::State { doc }), a.send(show, None).1);
+    assert!(state(before.0) == state(after.0) && before.1 == after.1, "looking changes nothing");
 }
 
 #[test]
@@ -331,4 +360,40 @@ fn pictures_become_pages_and_parts_of_pages() {
     let px = px.unwrap();
     let at = |x: usize, y: usize| &px[(y * 100 + x) * 4..][..3];
     assert!(at(3, 25)[1] > 200 && at(97, 25)[1] < 80, "{:?} {:?}", at(3, 25), at(97, 25));
+}
+
+#[test]
+fn words_added_at_the_end_stay_on_the_line() {
+    for file in [BROWSER, OFFICE] {
+        let mut a = app();
+        let d = a.open(file).doc;
+        let v = a.edit(d, "euros.", "euros. Thanks");
+        assert_eq!(v.rows.last(), Some(&0), "{:?}", v.text);
+        let n = v.carets.len();
+        assert!(v.carets.windows(2).all(|w| w[1].0 >= w[0].0 - 0.01), "carets run along the line");
+        assert!((v.carets[0].1 - v.carets[n - 1].1).abs() < 0.1);
+    }
+}
+
+#[test]
+fn splitting_gives_one_file_for_each_part() {
+    let mut a = app();
+    let s = a.open(BROWSER);
+    let from = s.doc;
+    a.ask(Req::Duplicate { doc: from, pages: vec![0] });
+    let r = a.send(Req::Split { doc: from, groups: vec![vec![0], vec![1, 0]], name: "x".into() }, None);
+    let zip = r.1.unwrap();
+    assert_eq!(&zip[..2], b"PK");
+    for name in ["x 1.pdf", "x 2-1.pdf"] {
+        assert!(zip.windows(name.len()).any(|w| w == name.as_bytes()), "{name}");
+    }
+}
+
+#[test]
+fn typed_signatures_become_outlines() {
+    let mut a = app();
+    let (r, _) = a.send(Req::AddFont { file: None, origin: Origin::User }, Some(SANS));
+    let Resp::Font(f) = r else { panic!() };
+    let Resp::Path(p) = a.ask(Req::TextPath { font: f.file, text: "Ada".into(), size: 60.0 }) else { panic!() };
+    assert!(p.iter().filter(|s| matches!(s, Seg::M(..))).count() >= 5, "letters and their holes");
 }

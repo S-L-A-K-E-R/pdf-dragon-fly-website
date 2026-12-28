@@ -89,6 +89,11 @@ fn check(path: &str) -> Result<String> {
             if d.0 > 0 {
                 spill += 1;
                 println!("  SPILL {path} page {page} {w}: {} px", d.0);
+                if std::env::var_os("SHOW").is_some() {
+                    let png = |p| images::encode(p, false).unwrap();
+                    std::fs::write(format!("/tmp/spill-{words}-a.png"), png(&before)).unwrap();
+                    std::fs::write(format!("/tmp/spill-{words}-b.png"), png(&after)).unwrap();
+                }
             }
             doc.check_undo();
         }

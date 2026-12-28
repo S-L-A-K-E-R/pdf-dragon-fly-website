@@ -9,7 +9,7 @@ use crate::edit::store;
 use crate::geom::{Mat, Rect, num, write_mat};
 use crate::images;
 use crate::library::{self, Face};
-use crate::render::display;
+use crate::render::{Picture, display, draw};
 use crate::text::{PageText, Placed};
 use lopdf::{Dictionary, Object, ObjectId};
 use serde::{Deserialize, Serialize};
@@ -27,13 +27,17 @@ fn item_rank(p: &Placed) -> bool {
     p.image || p.ours.is_some()
 }
 
+fn corners(p: &Placed, m: &Mat) -> [(f64, f64); 4] {
+    let u = p.unit;
+    let at = p.ctm.then(m);
+    [(u.x0, u.y1), (u.x1, u.y1), (u.x1, u.y0), (u.x0, u.y0)].map(|c| at.apply(c.0, c.1))
+}
+
 pub fn items(doc: &Doc, page: usize, t: &PageText) -> Result<Vec<Item>> {
     let (m, w, h) = display(doc, page)?;
     let mut out = vec![];
     for (index, p) in t.placed.iter().enumerate().filter(|(_, p)| item_rank(p)) {
-        let u = p.unit;
-        let at = p.ctm.then(&m);
-        let corners = [(u.x0, u.y1), (u.x1, u.y1), (u.x1, u.y0), (u.x0, u.y0)].map(|c| at.apply(c.0, c.1));
+        let corners = corners(p, &m);
         let b = corners.iter().fold(Rect::EMPTY, |r, c| r.add(c.0, c.1));
         // Leave out slivers and things off the page.
         if b.width() < 2.0 && b.height() < 2.0 || !b.overlaps(&Rect::new(0.0, 0.0, w, h)) {
@@ -63,6 +67,31 @@ pub fn transform(doc: &mut Doc, page: usize, t: &PageText, index: usize, by: Mat
 pub fn remove(doc: &mut Doc, page: usize, t: &PageText, index: usize) -> Result<()> {
     let Some(p) = t.placed.get(index) else { return bad("That item is gone.") };
     replace(doc, page, t, p, vec![b' '])
+}
+
+/// Draws one item without the page around it, for dragging.
+pub fn alone(doc: &mut Doc, page: usize, t: &PageText, index: usize, scale: f64) -> Result<Picture> {
+    let Some(p) = t.placed.get(index) else { return bad("That item is gone.") };
+    let (m, _, _) = display(doc, page)?;
+    let area = corners(p, &m).iter().fold(Rect::EMPTY, |r, c| r.add(c.0, c.1));
+    let mut b = vec![];
+    write_mat(&mut b, &p.at);
+    b.extend(b"cm ");
+    write_name(&mut b, &p.name);
+    b.extend(b" Do");
+    let resources = t.sources[p.source].resources.clone();
+    let id = doc.page_id(page)?;
+    doc.begin("");
+    let stream = doc.add_stream(Dictionary::new(), &b);
+    let r = doc
+        .edit_dict(id, |d| {
+            d.set("Contents", stream);
+            d.set("Resources", resources);
+            d.remove(b"Annots");
+        })
+        .and_then(|()| draw(doc, page, scale, Some(area), false));
+    doc.rollback();
+    r
 }
 
 /// Shows another picture in the same place, keeping the new one's shape.

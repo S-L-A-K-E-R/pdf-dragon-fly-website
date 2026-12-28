@@ -509,9 +509,11 @@ impl Session {
         loop {
             let t = self.row_t(rows.len());
             // An original line that is still complete stays exactly as it was.
-            if let Some(k) = self.old_lines.iter().position(|r| {
+            if let Some(k) = self.old_lines.iter().enumerate().position(|(k, r)| {
                 let len = r.len();
-                len > 0 && self.items.get(i..i + len) == Some(&self.first[r.clone()])
+                // The last one has no break of its own, so words added to its end belong to it.
+                let whole = k + 1 < self.old_lines.len() || i + len == n;
+                whole && len > 0 && self.items.get(i..i + len) == Some(&self.first[r.clone()])
             }) {
                 let r = &self.old_lines[k];
                 let l = old_line(k);
