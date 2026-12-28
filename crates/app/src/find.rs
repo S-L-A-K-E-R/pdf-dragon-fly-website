@@ -38,9 +38,7 @@ fn look(a: App, tab: Tab, text: String, exact: bool, turn: StoredValue<u32>, jum
 
 fn show(a: App, tab: Tab) {
     let i = a.hit.get_untracked();
-    let at = a.hits.with_untracked(|h| {
-        h.get(i).map(|h| (h.hit.page, h.areas.first().map(|q| q[0].1)))
-    });
+    let at = a.hits.with_untracked(|h| h.get(i).map(|h| (h.hit.page, h.areas.first().map(|q| q[0].1))));
     if let Some((page, y)) = at {
         go_to(tab, page, y);
     }
@@ -101,7 +99,10 @@ pub fn Find(tab: Tab) -> impl IntoView {
                         }
                         a.took(tab, state);
                         if !one {
-                            a.say(format!("Replaced {count} {}", if count == 1 { "place" } else { "places" }));
+                            a.say(format!(
+                                "Replaced {count} {}",
+                                if count == 1 { "place" } else { "places" }
+                            ));
                         }
                         for n in notes {
                             if let Some(u) = n.using.filter(|_| n.how != Some(Match::Same)) {

@@ -139,8 +139,7 @@ pub fn app() -> App {
 
 pub const PDF: &str = ".pdf,application/pdf";
 pub const PICTURES: &str = ".png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff,image/*";
-pub const PDF_AND_PICTURES: &str =
-    ".pdf,application/pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff,image/*";
+pub const PDF_AND_PICTURES: &str = ".pdf,application/pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff,image/*";
 pub const FONTS: &str = ".ttf,.otf,font/ttf,font/otf";
 
 fn is_picture(name: &str) -> bool {
@@ -602,7 +601,9 @@ impl App {
         for n in notes {
             // The real font may be installed on this computer; the desktop app can simply look.
             let first = self.noted.try_update_value(|s| s.insert(n.exact.clone())).unwrap_or(false);
-            if first && host::is_desktop() && n.how != Some(Match::Same)
+            if first
+                && host::is_desktop()
+                && n.how != Some(Match::Same)
                 && let Some(b) = host::local_font(&n.exact).await
             {
                 new |= self.give_font(b, None, Origin::System).await.is_some();

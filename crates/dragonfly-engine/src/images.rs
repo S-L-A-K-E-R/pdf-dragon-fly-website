@@ -19,8 +19,11 @@ fn info(w: u32, h: u32, space: &str) -> Dictionary {
 
 /// Adds a picture file to the document. Returns the object and its size in pixels.
 pub fn embed(doc: &mut Doc, data: &[u8]) -> Result<(ObjectId, u32, u32)> {
-    let no = |_| Error::Bad("This picture format is not supported. PNG, JPEG, WebP, GIF, BMP and TIFF work.".into());
-    let reader = ImageReader::new(Cursor::new(data)).with_guessed_format().map_err(|e| Error::Bad(e.to_string()))?;
+    let no = |_| {
+        Error::Bad("This picture format is not supported. PNG, JPEG, WebP, GIF, BMP and TIFF work.".into())
+    };
+    let reader =
+        ImageReader::new(Cursor::new(data)).with_guessed_format().map_err(|e| Error::Bad(e.to_string()))?;
     let format = reader.format();
     let mut dec = reader.into_decoder().map_err(no)?;
     let turn = dec.orientation().unwrap_or(Orientation::NoTransforms);
@@ -142,7 +145,8 @@ pub fn shrink(doc: &mut Doc, side: u32, quality: u8) -> Result<usize> {
             img
         };
         let mut out = vec![];
-        if JpegEncoder::new_with_quality(&mut out, quality).encode_image(&img).is_err() || out.len() >= before {
+        if JpegEncoder::new_with_quality(&mut out, quality).encode_image(&img).is_err() || out.len() >= before
+        {
             continue;
         }
         saved += before - out.len();

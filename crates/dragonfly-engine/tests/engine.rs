@@ -87,9 +87,7 @@ fn editing_keeps_the_font_and_survives_saving() {
 fn amounts_stay_on_the_right_edge() {
     let mut a = app();
     let d = a.open(BROWSER).doc;
-    let right = |p: &PageView, t: &str| {
-        p.blocks.iter().find(|b| b.text == t).unwrap().corners[1].0
-    };
+    let right = |p: &PageView, t: &str| p.blocks.iter().find(|b| b.text == t).unwrap().corners[1].0;
     let old = right(&a.page(d, 0), "86.50");
     a.edit(d, "86.50", "12,086.50");
     a.ask(Req::EditDone);
@@ -304,12 +302,15 @@ fn details_can_be_read_changed_and_cleaned() {
     let mut a = app();
     let d = a.open(BROWSER).doc;
     let f = |n: &str, v: &str| Field { name: n.into(), value: v.into() };
-    let fields = vec![f("Author", "Zoë Ångström"), f("Title", "Invoice"), f("CreationDate", "2025-03-14 09:00")];
+    let fields =
+        vec![f("Author", "Zoë Ångström"), f("Title", "Invoice"), f("CreationDate", "2025-03-14 09:00")];
     a.ask(Req::SetInfo { doc: d, fields });
     let saved = a.save(d);
     let d = a.open(&saved).doc;
     let Resp::Report(r) = a.ask(Req::Report { doc: d }) else { panic!() };
-    let get = |r: &dragonfly_engine::meta::Report, n: &str| r.info.iter().find(|f| f.name == n).unwrap().value.clone();
+    let get = |r: &dragonfly_engine::meta::Report, n: &str| {
+        r.info.iter().find(|f| f.name == n).unwrap().value.clone()
+    };
     assert_eq!(get(&r, "Author"), "Zoë Ångström");
     assert_eq!(get(&r, "CreationDate"), "2025-03-14 09:00:00");
     assert_eq!(r.pages, 1);
@@ -394,6 +395,8 @@ fn typed_signatures_become_outlines() {
     let mut a = app();
     let (r, _) = a.send(Req::AddFont { file: None, origin: Origin::User }, Some(SANS));
     let Resp::Font(f) = r else { panic!() };
-    let Resp::Path(p) = a.ask(Req::TextPath { font: f.file, text: "Ada".into(), size: 60.0 }) else { panic!() };
+    let Resp::Path(p) = a.ask(Req::TextPath { font: f.file, text: "Ada".into(), size: 60.0 }) else {
+        panic!()
+    };
     assert!(p.iter().filter(|s| matches!(s, Seg::M(..))).count() >= 5, "letters and their holes");
 }

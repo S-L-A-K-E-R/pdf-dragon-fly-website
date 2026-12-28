@@ -82,11 +82,11 @@ const DATES: [&str; 2] = ["CreationDate", "ModDate"];
 pub fn text_of(b: &[u8]) -> String {
     match b {
         [0xFE, 0xFF, rest @ ..] => {
-            let u: Vec<u16> = rest.chunks_exact(2).map(|c| u16::from_be_bytes([c[0], c[1]])).collect();
+            let u: Vec<u16> = rest.as_chunks::<2>().0.iter().map(|c| u16::from_be_bytes(*c)).collect();
             String::from_utf16_lossy(&u)
         }
         [0xFF, 0xFE, rest @ ..] => {
-            let u: Vec<u16> = rest.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+            let u: Vec<u16> = rest.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).collect();
             String::from_utf16_lossy(&u)
         }
         [0xEF, 0xBB, 0xBF, rest @ ..] => String::from_utf8_lossy(rest).into_owned(),
@@ -147,7 +147,8 @@ pub fn write_date(s: &str) -> Option<String> {
     let d: Vec<&str> = day.split('-').collect();
     let [y, m, dd] = d[..] else { return None };
     let ok = |v: &str, n: usize, max: u32| {
-        v.len() == n && v.parse::<u32>().is_ok_and(|x| x <= max && (n == 4 || max == 59 || max == 23 || x > 0))
+        v.len() == n
+            && v.parse::<u32>().is_ok_and(|x| x <= max && (n == 4 || max == 59 || max == 23 || x > 0))
     };
     if !(ok(y, 4, 9999) && ok(m, 2, 12) && ok(dd, 2, 31)) {
         return None;
@@ -273,7 +274,8 @@ fn write_xmp(doc: &mut Doc) -> Result<()> {
             .map(text_of)
             .unwrap_or_default()
     };
-    let get = |k: &str| escape(&info.iter().find(|f| f.name == k).map(|f| f.value.clone()).unwrap_or_default());
+    let get =
+        |k: &str| escape(&info.iter().find(|f| f.name == k).map(|f| f.value.clone()).unwrap_or_default());
     // Marks such as PDF/A are promises about the file and are kept.
     let kept: Vec<Field> = xmp_fields(&xmp_text(doc).unwrap_or_default())
         .into_iter()
@@ -289,7 +291,11 @@ fn write_xmp(doc: &mut Doc) -> Result<()> {
     };
     add("<dc:title><rdf:Alt><rdf:li xml:lang=\"x-default\">", get("Title"), "</rdf:li></rdf:Alt></dc:title>");
     add("<dc:creator><rdf:Seq><rdf:li>", get("Author"), "</rdf:li></rdf:Seq></dc:creator>");
-    add("<dc:description><rdf:Alt><rdf:li xml:lang=\"x-default\">", get("Subject"), "</rdf:li></rdf:Alt></dc:description>");
+    add(
+        "<dc:description><rdf:Alt><rdf:li xml:lang=\"x-default\">",
+        get("Subject"),
+        "</rdf:li></rdf:Alt></dc:description>",
+    );
     add("<pdf:Keywords>", get("Keywords"), "</pdf:Keywords>");
     add("<pdf:Producer>", get("Producer"), "</pdf:Producer>");
     add("<xmp:CreatorTool>", get("Creator"), "</xmp:CreatorTool>");
@@ -319,7 +325,11 @@ fn escape(s: &str) -> String {
 }
 
 fn unescape(s: &str) -> String {
-    s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&")
+    s.replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&apos;", "'")
+        .replace("&amp;", "&")
 }
 
 /// Lists the properties of an XMP packet without caring about its exact structure.
@@ -417,11 +427,13 @@ pub fn report(doc: &Doc) -> Report {
         r.standard = format!("PDF/A-{}{}", p.value, level.to_lowercase());
     }
     let name = |d: &Dictionary, k: &[u8]| {
-        d.get(k).ok().and_then(|o| doc.deref(o).as_name().ok()).map(|n| String::from_utf8_lossy(n).into_owned())
+        d.get(k)
+            .ok()
+            .and_then(|o| doc.deref(o).as_name().ok())
+            .map(|n| String::from_utf8_lossy(n).into_owned())
     };
-    let string = |d: &Dictionary, k: &[u8]| {
-        d.get(k).ok().and_then(|o| doc.deref(o).as_str().ok()).map(text_of)
-    };
+    let string =
+        |d: &Dictionary, k: &[u8]| d.get(k).ok().and_then(|o| doc.deref(o).as_str().ok()).map(text_of);
     let mut fonts: BTreeMap<(String, String), FontUse> = BTreeMap::new();
     let mut authors: BTreeSet<String> = BTreeSet::new();
     let mut pictures: HashSet<ObjectId> = HashSet::new();
@@ -454,9 +466,9 @@ pub fn report(doc: &Doc) -> Report {
                 .and_then(|o| doc.deref(o).as_dict().ok())
                 .unwrap_or(d);
             let embedded = kind == "Type3"
-                || doc.dict(inner, b"FontDescriptor").is_some_and(|f| {
-                    f.has(b"FontFile") || f.has(b"FontFile2") || f.has(b"FontFile3")
-                });
+                || doc
+                    .dict(inner, b"FontDescriptor")
+                    .is_some_and(|f| f.has(b"FontFile") || f.has(b"FontFile2") || f.has(b"FontFile3"));
             let key = (plain.clone(), kind.clone());
             let first = here.insert(key.clone());
             let e = fonts.entry(key).or_insert(FontUse {
@@ -521,9 +533,9 @@ pub fn report(doc: &Doc) -> Report {
         }
     }
     if let Ok(c) = doc.pdf.catalog() {
-        r.tagged = doc.dict(c, b"MarkInfo").is_some_and(|m| {
-            m.get(b"Marked").is_ok_and(|v| matches!(doc.deref(v), Object::Boolean(true)))
-        });
+        r.tagged = doc
+            .dict(c, b"MarkInfo")
+            .is_some_and(|m| m.get(b"Marked").is_ok_and(|v| matches!(doc.deref(v), Object::Boolean(true))));
         r.language = string(c, b"Lang").unwrap_or_default();
     }
     if let Some(Object::String(b, _)) = doc.arr(&doc.pdf.trailer, b"ID").and_then(|a| a.first()) {
@@ -619,10 +631,13 @@ pub fn clean(doc: &mut Doc, what: Clean) -> Result<()> {
             let Some(d) = dict_mut(&mut o) else { continue };
             let mut hit = false;
             if what.scripts {
-                hit |= d.remove(b"JS").is_some() | d.remove(b"JavaScript").is_some() | d.remove(b"AA").is_some();
+                hit |=
+                    d.remove(b"JS").is_some() | d.remove(b"JavaScript").is_some() | d.remove(b"AA").is_some();
             }
             if what.attachments {
-                hit |= d.remove(b"EF").is_some() | d.remove(b"EmbeddedFiles").is_some() | d.remove(b"AF").is_some();
+                hit |= d.remove(b"EF").is_some()
+                    | d.remove(b"EmbeddedFiles").is_some()
+                    | d.remove(b"AF").is_some();
             }
             if hit {
                 doc.put(*id, o);

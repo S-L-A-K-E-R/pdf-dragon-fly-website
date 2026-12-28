@@ -204,7 +204,7 @@ pub fn add_drawing(doc: &mut Doc, page: usize, d: &Drawing) -> Result<()> {
             Seg::Z => b,
         };
     }
-    if !(b.width() >= 0.0) {
+    if b.width() < 0.0 {
         return bad("There is nothing to draw.");
     }
     let pad = if d.stroke.is_some() { d.width.max(0.5) } else { 0.0 };
@@ -230,11 +230,9 @@ pub fn add_drawing(doc: &mut Doc, page: usize, d: &Drawing) -> Result<()> {
         match *s {
             Seg::M(x, y) => nums(&mut c, &[x - b.x0, b.y1 - y], "m"),
             Seg::L(x, y) => nums(&mut c, &[x - b.x0, b.y1 - y], "l"),
-            Seg::C(x1, y1, x2, y2, x, y) => nums(
-                &mut c,
-                &[x1 - b.x0, b.y1 - y1, x2 - b.x0, b.y1 - y2, x - b.x0, b.y1 - y],
-                "c",
-            ),
+            Seg::C(x1, y1, x2, y2, x, y) => {
+                nums(&mut c, &[x1 - b.x0, b.y1 - y1, x2 - b.x0, b.y1 - y2, x - b.x0, b.y1 - y], "c")
+            }
             Seg::Z => c.extend(b"h\n"),
         }
     }
@@ -255,10 +253,7 @@ pub fn add_drawing(doc: &mut Doc, page: usize, d: &Drawing) -> Result<()> {
     let form = Dictionary::from_iter([
         ("Type", Object::Name(b"XObject".to_vec())),
         ("Subtype", Object::Name(b"Form".to_vec())),
-        (
-            "BBox",
-            Object::Array(vec![0.into(), 0.into(), Object::Real(b.width()), Object::Real(b.height())]),
-        ),
+        ("BBox", Object::Array(vec![0.into(), 0.into(), Object::Real(b.width()), Object::Real(b.height())])),
         ("Resources", Object::Dictionary(res)),
     ]);
     let id = doc.add_stream(form, &c);
@@ -308,10 +303,8 @@ pub fn add_text(doc: &mut Doc, page: usize, face: &Face, t: &NewText) -> Result<
     let at = Mat([cos, -sin, -sin, -cos, t.x, t.y]).then(&back);
     let mut b = b"q ".to_vec();
     if t.opacity < 1.0 {
-        let gs = doc.add(Dictionary::from_iter([
-            ("ca", Object::Real(t.opacity)),
-            ("CA", Object::Real(t.opacity)),
-        ]));
+        let gs = doc
+            .add(Dictionary::from_iter([("ca", Object::Real(t.opacity)), ("CA", Object::Real(t.opacity))]));
         let g = doc.add_resource(id, "ExtGState", "DFG", gs)?;
         write_name(&mut b, &g);
         b.extend(b" gs ");

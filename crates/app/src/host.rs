@@ -48,13 +48,18 @@ async fn write(path: &str, data: &Uint8Array) -> Result<(), String> {
     let (options, headers) = (Object::new(), Object::new());
     let _ = Reflect::set(&headers, &"path".into(), &js_sys::encode_uri_component(path));
     let _ = Reflect::set(&options, &"headers".into(), &headers);
-    let p = f
-        .call3(&JsValue::NULL, &"write_file".into(), data, &options)
-        .map_err(|e| format!("{e:?}"))?;
+    let p = f.call3(&JsValue::NULL, &"write_file".into(), data, &options).map_err(|e| format!("{e:?}"))?;
     JsFuture::from(p.unchecked_into::<Promise>())
         .await
         .map_err(|e| e.as_string().unwrap_or_else(|| "The file could not be written.".into()))?;
     Ok(())
+}
+
+fn anchor() -> HtmlAnchorElement {
+    let doc = window().unwrap().document().unwrap();
+    let a: HtmlAnchorElement = doc.create_element("a").unwrap().unchecked_into();
+    doc.body().unwrap().append_child(&a).ok();
+    a
 }
 
 /// Tells the desktop shell whether closing the window would lose work.
@@ -70,8 +75,13 @@ pub fn visit(url: String) {
         leptos::task::spawn_local(async move {
             let _ = invoke("visit", &[("url", url.into())]).await;
         });
-    } else if let Some(w) = window() {
-        let _ = w.open_with_url_and_target_and_features(&url, "_blank", "noopener,noreferrer");
+    } else {
+        let a = anchor();
+        a.set_href(&url);
+        a.set_target("_blank");
+        a.set_rel("noopener noreferrer");
+        a.click();
+        a.remove();
     }
 }
 
@@ -83,13 +93,9 @@ pub async fn read(f: &File) -> Option<Picked> {
 /// Asks for files. `accept` uses the notation of the HTML file input.
 pub async fn pick(accept: &str, many: bool) -> Vec<Picked> {
     if is_desktop() {
-        let exts: Array = accept
-            .split(',')
-            .filter_map(|a| a.trim().strip_prefix('.'))
-            .map(JsValue::from)
-            .collect();
-        let Ok(list) = invoke("pick", &[("extensions", exts.into()), ("many", many.into())]).await
-        else {
+        let exts: Array =
+            accept.split(',').filter_map(|a| a.trim().strip_prefix('.')).map(JsValue::from).collect();
+        let Ok(list) = invoke("pick", &[("extensions", exts.into()), ("many", many.into())]).await else {
             return vec![];
         };
         let mut out = vec![];
@@ -161,22 +167,32 @@ pub async fn save(
         write(&path, data).await?;
         return Ok(Some(path));
     }
+    // A page that shows the app in a frame may offer its own way to save.
+    if let Some(f) = window()
+        .and_then(|w| Reflect::get(&w, &"dragonflySave".into()).ok())
+        .and_then(|f| f.dyn_into::<Function>().ok())
+    {
+        let p = f.call2(&JsValue::NULL, &name.into(), data).map_err(|_| "The file could not be saved.")?;
+        let ok = JsFuture::from(Promise::resolve(&p)).await.map_err(|_| "The file could not be saved.")?;
+        return Ok(ok.is_truthy().then(|| name.into()));
+    }
     let bag = BlobPropertyBag::new();
     bag.set_type(mime);
     let blob = Blob::new_with_u8_array_sequence_and_options(&Array::of1(data), &bag)
         .map_err(|_| "The file is too large for this browser.")?;
     let url = Url::create_object_url_with_blob(&blob).map_err(|_| "The file could not be made.")?;
-    let doc = window().unwrap().document().unwrap();
-    let a: HtmlAnchorElement = doc.create_element("a").unwrap().unchecked_into();
+    let a = anchor();
     a.set_href(&url);
     a.set_download(name);
-    doc.body().unwrap().append_child(&a).ok();
     a.click();
     a.remove();
     let later = Closure::once_into_js(move || {
         Url::revoke_object_url(&url).ok();
     });
-    window().unwrap().set_timeout_with_callback_and_timeout_and_arguments_0(later.unchecked_ref(), 60_000).ok();
+    window()
+        .unwrap()
+        .set_timeout_with_callback_and_timeout_and_arguments_0(later.unchecked_ref(), 60_000)
+        .ok();
     Ok(Some(name.into()))
 }
 
@@ -202,7 +218,8 @@ pub async fn local_font(exact: &str) -> Option<Uint8Array> {
         return None;
     }
     let get: Function = Reflect::get(&first, &"blob".into()).ok()?.dyn_into().ok()?;
-    let blob: Blob = JsFuture::from(get.call0(&first).ok()?.unchecked_into::<Promise>()).await.ok()?.unchecked_into();
+    let blob: Blob =
+        JsFuture::from(get.call0(&first).ok()?.unchecked_into::<Promise>()).await.ok()?.unchecked_into();
     let b = JsFuture::from(blob.array_buffer()).await.ok()?;
     Some(Uint8Array::new(&b))
 }

@@ -462,7 +462,12 @@ fn Export() -> impl IntoView {
         a.leave();
         busy.set(true);
         spawn_local(async move {
-            let req = Req::Export { doc: tab.id, pages: p, format: kind.get_untracked(), scale: scale.get_untracked() };
+            let req = Req::Export {
+                doc: tab.id,
+                pages: p,
+                format: kind.get_untracked(),
+                scale: scale.get_untracked(),
+            };
             let ok = a.deliver(tab.name.get_untracked(), req).await;
             busy.try_set(false);
             if ok {
@@ -590,7 +595,9 @@ fn Shrink() -> impl IntoView {
         a.leave();
         busy.set(true);
         spawn_local(async move {
-            if let Some(Resp::Shrunk { saved, .. }) = a.act(tab, Req::Shrink { doc: tab.id, side, quality }, None).await {
+            if let Some(Resp::Shrunk { saved, .. }) =
+                a.act(tab, Req::Shrink { doc: tab.id, side, quality }, None).await
+            {
                 a.say(if saved == 0 {
                     "The pictures are already as small as they get.".into()
                 } else {
@@ -625,17 +632,19 @@ fn Protect() -> impl IntoView {
     let one = RwSignal::new(String::new());
     let two = RwSignal::new(String::new());
     let ok = move || one.with(|o| !o.is_empty()) && one.get() == two.get();
-    let field = move |s: RwSignal<String>, n: &'static str| view! {
-        <label class="kv">
-            <span>{n}</span>
-            <input
-                class="field"
-                type="password"
-                autocomplete="new-password"
-                prop:value=move || s.get()
-                on:input=move |e| s.set(event_target_value(&e))
-            />
-        </label>
+    let field = move |s: RwSignal<String>, n: &'static str| {
+        view! {
+            <label class="kv">
+                <span>{n}</span>
+                <input
+                    class="field"
+                    type="password"
+                    autocomplete="new-password"
+                    prop:value=move || s.get()
+                    on:input=move |e| s.set(event_target_value(&e))
+                />
+            </label>
+        }
     };
     view! {
         <form on:submit=move |e| {

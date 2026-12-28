@@ -150,9 +150,7 @@ impl PdfFont {
                 let p = g.outline();
                 (!p.elements().is_empty()).then(|| p.bounding_box())
             }
-            FontGlyph::Type3(_) => {
-                (f.code_advance(c).x > 0.0).then_some(KRect::new(0.0, 0.0, 500.0, 500.0))
-            }
+            FontGlyph::Type3(_) => (f.code_advance(c).x > 0.0).then_some(KRect::new(0.0, 0.0, 500.0, 500.0)),
         })
     }
 
@@ -167,8 +165,7 @@ impl PdfFont {
             };
             for c in codes {
                 let Some(t) = self.text(c) else { continue };
-                if map.contains_key(&t) || self.composite && self.read(&c.value.to_be_bytes()[2..], 0) != c
-                {
+                if map.contains_key(&t) || self.composite && self.read(&c.value.to_be_bytes()[2..], 0) != c {
                     continue;
                 }
                 let adv = self.advance(c);
@@ -330,9 +327,9 @@ impl FontBank {
                     && o.as_dict().is_ok_and(|d| {
                         d.has_type(b"Font")
                             && !d.has(b"CIDSystemInfo")
-                            && d.get(b"BaseFont").and_then(Object::as_name).is_ok_and(|n| {
-                                strip_subset(&String::from_utf8_lossy(n)).1 == of.name
-                            })
+                            && d.get(b"BaseFont")
+                                .and_then(Object::as_name)
+                                .is_ok_and(|n| strip_subset(&String::from_utf8_lossy(n)).1 == of.name)
                     })
             })
             .map(|(id, _)| *id)

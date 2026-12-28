@@ -2,8 +2,8 @@
 //! Used when a PDF lacks a letter, and for new text.
 
 use crate::doc::{Doc, Result, bad};
-use crate::marks::Seg;
 use crate::fonts::{PROBE, PdfFont, Shape1, utf16_hex};
+use crate::marks::Seg;
 use lopdf::{Dictionary, Object, ObjectId};
 use serde::{Deserialize, Serialize};
 use skrifa::outline::OutlinePen;
@@ -189,8 +189,7 @@ pub fn describe(data: &[u8], file: &str, origin: Origin) -> Result<Entry> {
         (f64::from(p.0) * k).round() as u16
     };
     let mut covers: Vec<(u32, u32)> = vec![];
-    let mut all: Vec<u32> =
-        cm.mappings().filter(|(_, g)| g.to_u32() != 0).map(|(c, _)| c).collect();
+    let mut all: Vec<u32> = cm.mappings().filter(|(_, g)| g.to_u32() != 0).map(|(c, _)| c).collect();
     all.sort_unstable();
     all.dedup();
     for c in all {
@@ -199,9 +198,7 @@ pub fn describe(data: &[u8], file: &str, origin: Origin) -> Result<Entry> {
             _ => covers.push((c, c)),
         }
     }
-    let text = |id| {
-        f.localized_strings(id).english_or_first().map(|s| s.chars().collect::<String>())
-    };
+    let text = |id| f.localized_strings(id).english_or_first().map(|s| s.chars().collect::<String>());
     use skrifa::string::StringId as S;
     let family = text(S::TYPOGRAPHIC_FAMILY_NAME).or_else(|| text(S::FAMILY_NAME)).unwrap_or_default();
     let attrs = f.attributes();
@@ -288,8 +285,8 @@ impl Library {
             } else {
                 Match::Close
             };
-            let style = f64::from(u8::from(e.bold != bold)) * 60.0
-                + f64::from(u8::from(e.italic != italic)) * 80.0;
+            let style =
+                f64::from(u8::from(e.bold != bold)) * 60.0 + f64::from(u8::from(e.italic != italic)) * 80.0;
             let base = match how {
                 Match::Same if exact => 0.0,
                 Match::Same => 1.0 + style,
@@ -446,7 +443,10 @@ pub fn spoken_name(ps: &str) -> String {
     let words: Vec<&str> = s
         .split_whitespace()
         .map(|w| w.strip_suffix("PSMT").or(w.strip_suffix("MT")).or(w.strip_suffix("PS")).unwrap_or(w))
-        .filter(|w| !w.is_empty() && *w != "Regular" && *w != "Roman" || ps.starts_with("TimesNewRoman") && *w == "Roman")
+        .filter(|w| {
+            !w.is_empty() && *w != "Regular" && *w != "Roman"
+                || ps.starts_with("TimesNewRoman") && *w == "Roman"
+        })
         .collect();
     words.join(" ")
 }
@@ -454,12 +454,52 @@ pub fn spoken_name(ps: &str) -> String {
 /// Fonts that are sold or licensed, so that we can point to them by name.
 pub fn is_commercial(ps: &str) -> bool {
     const NAMES: &[&str] = &[
-        "helvetica", "arial", "timesnewroman", "times", "calibri", "cambria", "candara", "consolas",
-        "constantia", "corbel", "georgia", "verdana", "tahoma", "trebuchet", "segoe", "futura",
-        "garamond", "frutiger", "univers", "avenir", "gillsans", "optima", "palatino", "bookantiqua",
-        "myriad", "minion", "akzidenz", "gotham", "proximanova", "din", "rockwell", "bodoni",
-        "didot", "centurygothic", "franklingothic", "couriernew", "aptos", "sfpro", "neuehaas",
-        "impact", "comicsans", "lucida", "bookman", "avantgarde", "newcentury", "zapf",
+        "helvetica",
+        "arial",
+        "timesnewroman",
+        "times",
+        "calibri",
+        "cambria",
+        "candara",
+        "consolas",
+        "constantia",
+        "corbel",
+        "georgia",
+        "verdana",
+        "tahoma",
+        "trebuchet",
+        "segoe",
+        "futura",
+        "garamond",
+        "frutiger",
+        "univers",
+        "avenir",
+        "gillsans",
+        "optima",
+        "palatino",
+        "bookantiqua",
+        "myriad",
+        "minion",
+        "akzidenz",
+        "gotham",
+        "proximanova",
+        "din",
+        "rockwell",
+        "bodoni",
+        "didot",
+        "centurygothic",
+        "franklingothic",
+        "couriernew",
+        "aptos",
+        "sfpro",
+        "neuehaas",
+        "impact",
+        "comicsans",
+        "lucida",
+        "bookman",
+        "avantgarde",
+        "newcentury",
+        "zapf",
     ];
     let f = squash(ps);
     NAMES.iter().any(|n| f.starts_with(n))
@@ -500,11 +540,8 @@ pub fn embed(doc: &mut Doc, face: &Face, chars: &[char]) -> Result<ObjectId> {
     let r = |v: f32| Object::Integer((f64::from(v) * k).round() as i64);
     let bb = m.bounds.unwrap_or_default();
     let e = &face.entry;
-    let flags = 4
-        | i64::from(e.mono)
-        | i64::from(e.serif) << 1
-        | i64::from(e.italic) << 6
-        | i64::from(e.bold) << 18;
+    let flags =
+        4 | i64::from(e.mono) | i64::from(e.serif) << 1 | i64::from(e.italic) << 6 | i64::from(e.bold) << 18;
     let desc = doc.add(Dictionary::from_iter([
         ("Type", Object::Name(b"FontDescriptor".to_vec())),
         ("FontName", base.clone()),

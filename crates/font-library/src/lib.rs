@@ -56,7 +56,12 @@ fn unpack(deb: &[u8], inside: &str) -> Res<Vec<u8>> {
             // The tar of macOS and Windows opens the package and the archive inside it.
             Err(_) => {
                 let tar = |f: &Path| {
-                    Command::new("tar").arg("-xf").arg(f).current_dir(&part).status().is_ok_and(|s| s.success())
+                    Command::new("tar")
+                        .arg("-xf")
+                        .arg(f)
+                        .current_dir(&part)
+                        .status()
+                        .is_ok_and(|s| s.success())
                 };
                 tar(&file)
                     && std::fs::read_dir(&part)?
@@ -169,8 +174,7 @@ pub fn update() -> Res<()> {
 }
 
 pub fn fetch(dir: &Path) -> Res<()> {
-    let lock: Vec<Locked> =
-        serde_json::from_str(&std::fs::read_to_string(home().join("fonts.lock.json"))?)?;
+    let lock: Vec<Locked> = serde_json::from_str(&std::fs::read_to_string(home().join("fonts.lock.json"))?)?;
     std::fs::create_dir_all(dir)?;
     // Packages first, so that parallel downloads below only read them.
     let mut debs = std::collections::BTreeMap::new();

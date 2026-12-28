@@ -36,19 +36,35 @@ const fn c(
 }
 
 const COMMANDS: &[Command] = &[
-    c("Edit", "Edit text and pictures", "edit", "V", "change word font move", true, |a| set_tool(a, Tool::Edit)),
+    c("Edit", "Edit text and pictures", "edit", "V", "change word font move", true, |a| {
+        set_tool(a, Tool::Edit)
+    }),
     c("Edit", "Select and copy text", "cursor", "R", "read", true, |a| set_tool(a, Tool::Read)),
     c("Edit", "Add text", "text", "T", "write type fill form", true, |a| set_tool(a, Tool::Text)),
     c("Edit", "Add a picture", "picture", "P", "image photo logo", true, viewer::add_picture),
     c("Edit", "Sign", "sign", "S", "signature initials", true, |a| a.dialog.set(Some(Dialog::Sign))),
     c("Edit", "Highlight", "highlight", "H", "mark yellow", true, |a| set_tool(a, Tool::Highlight)),
     c("Edit", "Draw", "draw", "D", "pen freehand ink", true, |a| set_tool(a, Tool::Draw)),
-    c("Edit", "Shapes, arrows and check marks", "shape", "U", "rectangle circle line tick cross", true, |a| {
-        set_tool(a, Tool::Shape(Shape::Rect));
+    c(
+        "Edit",
+        "Shapes, arrows and check marks",
+        "shape",
+        "U",
+        "rectangle circle line tick cross",
+        true,
+        |a| {
+            set_tool(a, Tool::Shape(Shape::Rect));
+        },
+    ),
+    c("Edit", "Find and replace", "search", "Ctrl F", "search word", true, |a| {
+        a.panel.set(Some(Panel::Find))
     }),
-    c("Edit", "Find and replace", "search", "Ctrl F", "search word", true, |a| a.panel.set(Some(Panel::Find))),
-    c("Pages", "Organize pages", "pages", "G", "reorder sort move grid", true, |a| a.grid.update(|g| *g = !*g)),
-    c("Pages", "Add files to this PDF", "merge", "", "merge join combine append insert", true, |a| a.add_files(None)),
+    c("Pages", "Organize pages", "pages", "G", "reorder sort move grid", true, |a| {
+        a.grid.update(|g| *g = !*g)
+    }),
+    c("Pages", "Add files to this PDF", "merge", "", "merge join combine append insert", true, |a| {
+        a.add_files(None)
+    }),
     c("Pages", "Add an empty page after this one", "file", "", "blank insert new", true, |a| {
         let at = a.tab_now().map_or(0, |t| t.page.get_untracked() + 1);
         a.run(move |doc| Req::Blank { doc, at });
@@ -58,23 +74,39 @@ const COMMANDS: &[Command] = &[
     c("Pages", "Duplicate page", "copy", "", "copy", true, thumbs::duplicate),
     c("Pages", "Open page as a new PDF", "split", "", "extract export", true, thumbs::extract),
     c("Pages", "Delete page", "trash", "", "remove", true, thumbs::delete),
-    c("Pages", "Split into several PDFs", "split", "", "separate divide", true, |a| a.dialog.set(Some(Dialog::Split))),
+    c("Pages", "Split into several PDFs", "split", "", "separate divide", true, |a| {
+        a.dialog.set(Some(Dialog::Split))
+    }),
     c("Pages", "Page numbers and watermark", "stamp", "", "header footer draft bates", true, |a| {
         a.dialog.set(Some(Dialog::Stamp));
     }),
     c("File", "Open", "folder", "Ctrl O", "load import", false, |a| a.pick_and_open()),
     c("File", "Merge PDFs into a new one", "merge", "", "join combine", false, |a| begin(a, Goal::Merge)),
-    c("File", "Pictures to PDF", "picture", "", "jpg png convert images scan", false, |a| begin(a, Goal::Pictures)),
+    c("File", "Pictures to PDF", "picture", "", "jpg png convert images scan", false, |a| {
+        begin(a, Goal::Pictures)
+    }),
     c("File", "Save", "save", "Ctrl S", "download", true, |a| a.save(false)),
     c("File", "Save a copy", "save", "Ctrl Shift S", "as download", true, |a| a.save(true)),
     c("File", "Export", "share", "Ctrl E", "convert word docx png jpg svg text markdown html", true, |a| {
         a.dialog.set(Some(Dialog::Export));
     }),
-    c("File", "Details, author and hidden data", "info", "Ctrl I", "metadata properties title xmp fonts clean privacy", true, |a| {
-        a.panel.set(Some(Panel::Details));
+    c(
+        "File",
+        "Details, author and hidden data",
+        "info",
+        "Ctrl I",
+        "metadata properties title xmp fonts clean privacy",
+        true,
+        |a| {
+            a.panel.set(Some(Panel::Details));
+        },
+    ),
+    c("File", "Make smaller", "shrink", "", "compress reduce size", true, |a| {
+        a.dialog.set(Some(Dialog::Shrink))
     }),
-    c("File", "Make smaller", "shrink", "", "compress reduce size", true, |a| a.dialog.set(Some(Dialog::Shrink))),
-    c("File", "Protect with a password", "lock", "", "encrypt secure", true, |a| a.dialog.set(Some(Dialog::Protect))),
+    c("File", "Protect with a password", "lock", "", "encrypt secure", true, |a| {
+        a.dialog.set(Some(Dialog::Protect))
+    }),
     c("App", "Add a font file", "font", "", "ttf otf typeface", false, |a| a.bring_font(None)),
     c("App", "Light or dark", "sun", "", "theme night", false, flip_theme),
     c("App", "Shortcuts", "command", "?", "keyboard keys help", false, |a| a.dialog.set(Some(Dialog::Keys))),

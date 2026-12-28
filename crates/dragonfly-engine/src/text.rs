@@ -182,11 +182,9 @@ struct Walker<'a> {
 }
 
 pub fn read_page(doc: &Doc, bank: &mut FontBank, page: ObjectId) -> PageText {
-    let mut w =
-        Walker { doc, bank, out: PageText::default(), depth: 0, ops_left: 3_000_000 };
+    let mut w = Walker { doc, bank, out: PageText::default(), depth: 0, ops_left: 3_000_000 };
     if let Ok(d) = doc.page_dict(page) {
-        let source =
-            Source { data: doc.page_content(page), form: None, resources: doc.resources(d) };
+        let source = Source { data: doc.page_content(page), form: None, resources: doc.resources(d) };
         let start = TextState {
             font: None,
             font_name: vec![],
@@ -443,11 +441,8 @@ impl Walker<'_> {
             Some(r) => r.clone(),
             None => self.out.sources[si].resources.clone(),
         };
-        let source = Source {
-            data: crate::doc::stream_data(s),
-            form: Some((id, si, name.to_vec())),
-            resources,
-        };
+        let source =
+            Source { data: crate::doc::stream_data(s), form: Some((id, si, name.to_vec())), resources };
         self.stream(source, m, st.clone());
         self.depth -= 1;
     }
@@ -586,9 +581,7 @@ fn lines(p: &mut PageText) {
         });
     }
     // Then join runs that sit on one baseline, whatever order they were drawn in.
-    runs.sort_by(|a, b| {
-        a.angle.total_cmp(&b.angle).then(b.t.total_cmp(&a.t)).then(a.s0.total_cmp(&b.s0))
-    });
+    runs.sort_by(|a, b| a.angle.total_cmp(&b.angle).then(b.t.total_cmp(&a.t)).then(a.s0.total_cmp(&b.s0)));
     let mut out: Vec<Line> = vec![];
     for r in runs {
         let found = out.iter_mut().rev().take(60).find(|l| {
@@ -598,10 +591,7 @@ fn lines(p: &mut PageText) {
             let gap = (r.s0 - l.s1).max(l.s0 - r.s1);
             let level = dt < 0.04 * big || small < 0.85 * big && dt < 0.5 * big && gap.abs() < 0.25 * big;
             let wide = if l.spaced || r.spaced { 0.6 } else { 0.95 };
-            same_angle(l.angle, r.angle)
-                && level
-                && gap > -0.3 * small
-                && gap < wide * small.max(0.7 * big)
+            same_angle(l.angle, r.angle) && level && gap > -0.3 * small && gap < wide * small.max(0.7 * big)
         });
         match found {
             Some(l) => {
@@ -680,7 +670,9 @@ fn blocks(p: &mut PageText) {
     let fonts: Vec<HashSet<ObjectId>> = p
         .lines
         .iter()
-        .map(|l| l.glyphs.iter().filter_map(|g| Some(p.shows[p.glyphs[*g].show].st.font.as_ref()?.id)).collect())
+        .map(|l| {
+            l.glyphs.iter().filter_map(|g| Some(p.shows[p.glyphs[*g].show].st.font.as_ref()?.id)).collect()
+        })
         .collect();
     let mated: Vec<bool> = (0..p.lines.len()).map(|i| has_row_mate(p, i)).collect();
     let mut groups: Vec<Vec<usize>> = vec![];
@@ -764,11 +756,7 @@ fn describe(p: &PageText, g: Vec<usize>) -> Block {
             Break::Soft
         });
     }
-    let leading = if g.len() > 1 {
-        (l(0).t - l(g.len() - 1).t) / (g.len() - 1) as f64
-    } else {
-        em * 1.2
-    };
+    let leading = if g.len() > 1 { (l(0).t - l(g.len() - 1).t) / (g.len() - 1) as f64 } else { em * 1.2 };
     let align = if g.len() > 1 {
         let body = if g.len() > 2 { 1 } else { 0 };
         let spread = |f: &dyn Fn(usize) -> f64, r: Range<usize>| {
@@ -777,8 +765,7 @@ fn describe(p: &PageText, g: Vec<usize>) -> Block {
         };
         let lefts = spread(&|k| l(k).s0, body..g.len());
         // Only lines that were wrapped say something about the right edge.
-        let wrapped: Vec<usize> =
-            (0..breaks.len()).filter(|k| breaks[*k] != Break::Hard).collect();
+        let wrapped: Vec<usize> = (0..breaks.len()).filter(|k| breaks[*k] != Break::Hard).collect();
         let edge = wrapped.iter().map(|k| (right - l(*k).s1).abs()).fold(0.0, f64::max);
         let rights = spread(&|k| l(k).s1, 0..g.len());
         let mids = spread(&|k| (l(k).s0 + l(k).s1) / 2.0, 0..g.len());

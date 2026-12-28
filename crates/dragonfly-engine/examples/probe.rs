@@ -12,7 +12,15 @@ fn main() {
     let t = Rc::new(text::read_page(&doc, &mut bank, id));
     if a.len() < 6 {
         for (i, b) in t.blocks.iter().enumerate() {
-            println!("#{i} {:?} x{:.1}-{:.1} lead {:.2} {:?}\n{}", b.align, b.left, b.right, b.leading, b.breaks, t.block_text(b));
+            println!(
+                "#{i} {:?} x{:.1}-{:.1} lead {:.2} {:?}\n{}",
+                b.align,
+                b.left,
+                b.right,
+                b.leading,
+                b.breaks,
+                t.block_text(b)
+            );
         }
         return;
     }

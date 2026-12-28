@@ -123,7 +123,11 @@ pub fn delete(a: App) {
     spawn_local(async move {
         if a.act(t, Req::Delete { doc: t.id, pages }, None).await.is_some() {
             t.picked.set(BTreeSet::new());
-            a.say(if n == 1 { "Deleted 1 page. Undo brings it back.".into() } else { format!("Deleted {n} pages. Undo brings them back.") });
+            a.say(if n == 1 {
+                "Deleted 1 page. Undo brings it back.".into()
+            } else {
+                format!("Deleted {n} pages. Undo brings them back.")
+            });
         }
     });
 }
@@ -452,9 +456,8 @@ fn Thumb(
         let mine = stamp.get_value();
         let page = index.get_untracked();
         spawn_local(async move {
-            let wanted = move || {
-                near.try_get_untracked() == Some(true) && stamp.try_get_value() == Some(mine)
-            };
+            let wanted =
+                move || near.try_get_untracked() == Some(true) && stamp.try_get_value() == Some(mine);
             let req = Req::Render { doc: tab.id, page, scale: k * dpr().min(2.0), clip: None };
             if let Some((Resp::Picture { width, height }, Some(px))) = ask_lazy(req, wanted).await
                 && stamp.try_get_value() == Some(mine)

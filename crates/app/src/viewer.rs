@@ -181,7 +181,8 @@ pub fn Viewer(tab: Tab) -> impl IntoView {
         let t = e.touches();
         let (p, q) = (t.get(0)?, t.get(1)?);
         let (dx, dy) = (f64::from(p.client_x() - q.client_x()), f64::from(p.client_y() - q.client_y()));
-        let mid = (f64::from(p.client_x() + q.client_x()) / 2.0, f64::from(p.client_y() + q.client_y()) / 2.0);
+        let mid =
+            (f64::from(p.client_x() + q.client_x()) / 2.0, f64::from(p.client_y() + q.client_y()) / 2.0);
         Some((dx.hypot(dy), mid))
     };
     view! {
@@ -264,9 +265,8 @@ fn Page(tab: Tab, index: Signal<usize>, size: PageSize, seen: RwSignal<(usize, u
             let mine = stamp.get_value();
             let (alive, alive2) = (alive.clone(), alive.clone());
             spawn_local(async move {
-                let wanted = move || {
-                    alive.get() && near.get_untracked() && stamp.try_get_value() == Some(mine)
-                };
+                let wanted =
+                    move || alive.get() && near.get_untracked() && stamp.try_get_value() == Some(mine);
                 let req = Req::Render { doc: tab.id, page, scale: s, clip: None };
                 let Some((r, px)) = ask_lazy(req, wanted).await else { return };
                 if !alive2.get() || stamp.try_get_value() != Some(mine) {
@@ -432,7 +432,12 @@ fn Hits(page: Signal<usize>, zoom: Signal<f64>) -> impl IntoView {
 
 /// Outlines of the paragraphs and pictures that can be clicked.
 #[component]
-fn Blocks(tab: Tab, index: Signal<usize>, view: RwSignal<Option<PageView>>, zoom: Signal<f64>) -> impl IntoView {
+fn Blocks(
+    tab: Tab,
+    index: Signal<usize>,
+    view: RwSignal<Option<PageView>>,
+    zoom: Signal<f64>,
+) -> impl IntoView {
     let a = app();
     let locked = move || tab.state.with(|s| !s.rights.edit);
     view! {
@@ -497,7 +502,12 @@ fn Blocks(tab: Tab, index: Signal<usize>, view: RwSignal<Option<PageView>>, zoom
 
 /// A picture or mark: click to pick up, drag to move, pull a corner to resize.
 #[component]
-fn Thing(tab: Tab, index: Signal<usize>, item: dragonfly_engine::marks::Item, zoom: Signal<f64>) -> impl IntoView {
+fn Thing(
+    tab: Tab,
+    index: Signal<usize>,
+    item: dragonfly_engine::marks::Item,
+    zoom: Signal<f64>,
+) -> impl IntoView {
     let a = app();
     let r = bbox(&item.corners);
     let n = item.index;
@@ -821,10 +831,9 @@ pub fn svg_path(s: &[Seg], z: f64) -> String {
         .map(|s| match *s {
             Seg::M(x, y) => format!("M{:.2} {:.2}", x * z, y * z),
             Seg::L(x, y) => format!("L{:.2} {:.2}", x * z, y * z),
-            Seg::C(a, b, c, d, x, y) => format!(
-                "C{:.2} {:.2} {:.2} {:.2} {:.2} {:.2}",
-                a * z, b * z, c * z, d * z, x * z, y * z
-            ),
+            Seg::C(a, b, c, d, x, y) => {
+                format!("C{:.2} {:.2} {:.2} {:.2} {:.2} {:.2}", a * z, b * z, c * z, d * z, x * z, y * z)
+            }
             Seg::Z => "Z".into(),
         })
         .collect()
@@ -834,13 +843,9 @@ pub fn shape_path(s: Shape, a: (f64, f64), b: (f64, f64), pen: f64) -> Vec<Seg> 
     let r = Rect::new(a.0, a.1, b.0, b.1);
     let (w, h) = (r.width(), r.height());
     match s {
-        Shape::Rect => vec![
-            Seg::M(r.x0, r.y0),
-            Seg::L(r.x1, r.y0),
-            Seg::L(r.x1, r.y1),
-            Seg::L(r.x0, r.y1),
-            Seg::Z,
-        ],
+        Shape::Rect => {
+            vec![Seg::M(r.x0, r.y0), Seg::L(r.x1, r.y0), Seg::L(r.x1, r.y1), Seg::L(r.x0, r.y1), Seg::Z]
+        }
         Shape::Ellipse => {
             let (cx, cy, rx, ry) = (r.x0 + w / 2.0, r.y0 + h / 2.0, w / 2.0, h / 2.0);
             let (kx, ky) = (rx * 0.5523, ry * 0.5523);
@@ -861,17 +866,10 @@ pub fn shape_path(s: Shape, a: (f64, f64), b: (f64, f64), pen: f64) -> Vec<Seg> 
             let (p, q) = (tip(0.45), tip(-0.45));
             vec![Seg::M(a.0, a.1), Seg::L(b.0, b.1), Seg::M(p.0, p.1), Seg::L(b.0, b.1), Seg::L(q.0, q.1)]
         }
-        Shape::Check => vec![
-            Seg::M(r.x0, r.y0 + h * 0.55),
-            Seg::L(r.x0 + w * 0.36, r.y1),
-            Seg::L(r.x1, r.y0),
-        ],
-        Shape::Cross => vec![
-            Seg::M(r.x0, r.y0),
-            Seg::L(r.x1, r.y1),
-            Seg::M(r.x1, r.y0),
-            Seg::L(r.x0, r.y1),
-        ],
+        Shape::Check => {
+            vec![Seg::M(r.x0, r.y0 + h * 0.55), Seg::L(r.x0 + w * 0.36, r.y1), Seg::L(r.x1, r.y0)]
+        }
+        Shape::Cross => vec![Seg::M(r.x0, r.y0), Seg::L(r.x1, r.y1), Seg::M(r.x1, r.y0), Seg::L(r.x0, r.y1)],
     }
 }
 
@@ -889,7 +887,8 @@ fn highlight(v: &PageView, a: (f64, f64), b: (f64, f64)) -> Vec<Seg> {
     let (left, right) = (a.0.min(b.0), a.0.max(b.0));
     let one = lines.iter().all(|l| l.y0 <= top.1 && l.y1 >= low.1);
     // Only the column the drag passes through.
-    lines.retain(|l| l.x1 > left && l.x0 < right || !one && l.x1 > left.min(top.0) && l.x0 < right.max(low.0));
+    lines
+        .retain(|l| l.x1 > left && l.x0 < right || !one && l.x1 > left.min(top.0) && l.x0 < right.max(low.0));
     for l in &lines {
         let first = l.y0 <= top.1;
         let last = l.y1 >= low.1;
@@ -911,13 +910,7 @@ fn highlight(v: &PageView, a: (f64, f64), b: (f64, f64)) -> Vec<Seg> {
     boxes
         .iter()
         .flat_map(|r| {
-            [
-                Seg::M(r.x0, r.y0),
-                Seg::L(r.x1, r.y0),
-                Seg::L(r.x1, r.y1),
-                Seg::L(r.x0, r.y1),
-                Seg::Z,
-            ]
+            [Seg::M(r.x0, r.y0), Seg::L(r.x1, r.y0), Seg::L(r.x1, r.y1), Seg::L(r.x0, r.y1), Seg::Z]
         })
         .collect()
 }
@@ -1100,4 +1093,3 @@ pub fn add_picture(a: App) {
         });
     });
 }
-

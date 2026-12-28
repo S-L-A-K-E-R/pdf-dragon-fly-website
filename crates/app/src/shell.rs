@@ -502,16 +502,16 @@ pub fn FontPick() -> impl IntoView {
     let a = app();
     let now = Memo::new(move |_| {
         let f = a.font.get();
-        a.fonts.with(|l| l.iter().find(|e| e.file == f).map(|e| (e.family.clone(), e.bold, e.italic)))
+        a.fonts
+            .with(|l| l.iter().find(|e| e.file == f).map(|e| (e.family.clone(), e.bold, e.italic)))
             .unwrap_or_default()
     });
     Effect::new(move |_| {
         let (f, b, i) = now.get();
         show_font(&a.font.get_untracked(), &f, b, i);
     });
-    let families = Memo::new(move |_| {
-        a.fonts.with(|l| l.iter().map(|e| e.family.clone()).collect::<BTreeSet<_>>())
-    });
+    let families =
+        Memo::new(move |_| a.fonts.with(|l| l.iter().map(|e| e.family.clone()).collect::<BTreeSet<_>>()));
     // Takes the nearest style the family has.
     let choose = move |family: &str, bold: bool, italic: bool| {
         let f = a.fonts.with_untracked(|l| {

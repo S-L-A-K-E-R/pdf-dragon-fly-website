@@ -99,8 +99,11 @@ fn line_key(a: App, e: &KeyboardEvent) -> bool {
                 let r = if key == "ArrowUp" { row.checked_sub(1) } else { Some(row + 1) };
                 let place = v.carets[c];
                 let d = |i: &usize| (v.carets[*i].0 - place.0).abs() + (v.carets[*i].1 - place.1).abs();
-                r.and_then(|r| on(r).min_by(|x, y| d(x).total_cmp(&d(y))))
-                    .or(Some(if key == "ArrowUp" { 0 } else { v.rows.len() - 1 }))
+                r.and_then(|r| on(r).min_by(|x, y| d(x).total_cmp(&d(y)))).or(Some(if key == "ArrowUp" {
+                    0
+                } else {
+                    v.rows.len() - 1
+                }))
             }
         }
     });
@@ -471,7 +474,14 @@ pub fn FontNotes() -> impl IntoView {
     let notes = Memo::new(move |_| {
         a.edit.with(|e| {
             e.as_ref()
-                .map(|e| e.view.notes.iter().filter(|n| n.fetch.is_none() && n.how != Some(Match::Same)).cloned().collect::<Vec<_>>())
+                .map(|e| {
+                    e.view
+                        .notes
+                        .iter()
+                        .filter(|n| n.fetch.is_none() && n.how != Some(Match::Same))
+                        .cloned()
+                        .collect::<Vec<_>>()
+                })
                 .unwrap_or_default()
         })
     });

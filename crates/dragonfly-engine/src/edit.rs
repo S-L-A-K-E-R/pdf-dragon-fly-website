@@ -113,7 +113,11 @@ enum Way {
     Own(Coded),
     /// Another piece of the same font elsewhere in the file.
     Sibling(Rc<PdfFont>, Coded),
-    Outside { face: Rc<Face>, scale: f64, adv: f64 },
+    Outside {
+        face: Rc<Face>,
+        scale: f64,
+        adv: f64,
+    },
     /// Drawn as part of the ligature before it.
     Merged,
     /// Just distance.
@@ -191,11 +195,7 @@ impl Session {
         let wrap = if b.breaks.iter().any(|k| *k != Break::Hard) {
             b.right
         } else {
-            text.lines
-                .iter()
-                .filter(|l| same_angle(l.angle, g0.angle))
-                .map(|l| l.s1)
-                .fold(b.right, f64::max)
+            text.lines.iter().filter(|l| same_angle(l.angle, g0.angle)).map(|l| l.s1).fold(b.right, f64::max)
         };
         let mut s = Session {
             page,
@@ -238,12 +238,7 @@ impl Session {
             return;
         }
         let pre = old.iter().zip(&new).take_while(|(a, b)| a == b).count();
-        let post = old[pre..]
-            .iter()
-            .rev()
-            .zip(new[pre..].iter().rev())
-            .take_while(|(a, b)| a == b)
-            .count();
+        let post = old[pre..].iter().rev().zip(new[pre..].iter().rev()).take_while(|(a, b)| a == b).count();
         self.splice(pre, old.len() - post, &new[pre..new.len() - post]);
     }
 
@@ -579,9 +574,10 @@ impl Session {
             }
             let row = i..j;
             // Place them.
-            let last_ink = row.clone().rev().find(|k| {
-                !self.spacer(*k) && !matches!(self.items[*k].kind, Kind::Join | Kind::Hard)
-            });
+            let last_ink = row
+                .clone()
+                .rev()
+                .find(|k| !self.spacer(*k) && !matches!(self.items[*k].kind, Kind::Join | Kind::Hard));
             let inner: Vec<usize> =
                 row.clone().filter(|k| self.spacer(*k) && last_ink.is_some_and(|l| *k < l)).collect();
             let mut natural: f64 = 0.0;
@@ -635,9 +631,8 @@ impl Session {
     /// A hyphen that only marked where a word was broken over two lines. It goes away when the word
     /// is whole again. Files without justified text rarely break words, so there it is a real hyphen.
     fn soft_hyphen(&self, i: usize) -> bool {
-        let lower = |k: usize| {
-            self.items.get(k).and_then(|x| x.text.chars().next()).is_some_and(char::is_lowercase)
-        };
+        let lower =
+            |k: usize| self.items.get(k).and_then(|x| x.text.chars().next()).is_some_and(char::is_lowercase);
         self.block.align == Align::Justify
             && self.items[i].text == "-"
             && matches!(self.items[i].kind, Kind::Old(_))
@@ -650,7 +645,11 @@ impl Session {
     fn lay_step(&self, k: usize, row_end: usize, ways: &[Way], justify: bool) -> f64 {
         if self.soft_hyphen(k) && row_end > k + 2 {
             0.0
-        } else if justify && self.spacer(k) { self.space } else { self.step(k, ways) }
+        } else if justify && self.spacer(k) {
+            self.space
+        } else {
+            self.step(k, ways)
+        }
     }
 
     fn edge(&self, row: usize) -> (f64, f64) {
@@ -670,19 +669,13 @@ impl Session {
             return s0(near.unwrap_or(row));
         }
         // Continuation lines share the body edge, which an indented first line does not show.
-        let body = self.old_lines.iter().enumerate().skip(1).find(|(k, _)| {
-            self.block.breaks[k - 1] != Break::Hard
-        });
+        let body =
+            self.old_lines.iter().enumerate().skip(1).find(|(k, _)| self.block.breaks[k - 1] != Break::Hard);
         body.map_or(s0(row), |(k, _)| s0(k))
     }
 
     /// Lays the text out and writes it into the document. Call `revert` before calling again.
-    pub fn apply(
-        &mut self,
-        doc: &mut Doc,
-        bank: &mut FontBank,
-        lib: &Library,
-    ) -> Result<Layout> {
+    pub fn apply(&mut self, doc: &mut Doc, bank: &mut FontBank, lib: &Library) -> Result<Layout> {
         let (ways, notes) = self.ways(doc, bank, lib);
         let rows = self.rows(&ways);
         let changed = self.items != self.first || !self.style.is_plain();
@@ -806,9 +799,7 @@ impl Session {
             let ch = it.text.chars().next().unwrap();
             match &ways[s.item] {
                 Way::Outside { face, .. } => {
-                    let e = faces
-                        .entry(face.entry.file.clone())
-                        .or_insert_with(|| (face.clone(), vec![]));
+                    let e = faces.entry(face.entry.file.clone()).or_insert_with(|| (face.clone(), vec![]));
                     if !e.1.contains(&ch) {
                         e.1.push(ch);
                     }
@@ -839,9 +830,7 @@ impl Session {
             let still = self.style.is_plain()
                 && show.glyphs.clone().filter(|g| mine.contains(g)).count() == list.len()
                 && list.iter().all(|s| match self.items[s.item].kind {
-                    Kind::Old(g) => {
-                        (p.glyphs[g].s - s.s).abs() < 1e-6 && (p.glyphs[g].t - s.t).abs() < 1e-6
-                    }
+                    Kind::Old(g) => (p.glyphs[g].s - s.s).abs() < 1e-6 && (p.glyphs[g].t - s.t).abs() < 1e-6,
                     _ => false,
                 });
             if still {
@@ -935,13 +924,13 @@ impl Session {
             }
         }
         let draw = |o: &mut Vec<u8>,
-                        pen: &mut Pen,
-                        (lx, ly): (f64, f64),
-                        font: &[u8],
-                        size: f64,
-                        code: u32,
-                        len: u8,
-                        w: f64| {
+                    pen: &mut Pen,
+                    (lx, ly): (f64, f64),
+                    font: &[u8],
+                    size: f64,
+                    code: u32,
+                    len: u8,
+                    w: f64| {
             if font != pen.font || (size - pen.size).abs() > 1e-9 {
                 close(o, pen);
                 write_name(o, font);

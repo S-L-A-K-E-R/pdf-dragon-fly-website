@@ -17,8 +17,11 @@ pub fn insert(to: &mut Doc, at: usize, from: &Doc, picks: &[usize]) -> Result<()
     let pages = all(from, picks)?;
     let chosen: HashSet<ObjectId> = pages.iter().copied().collect();
     let keep = from.reachable(&pages);
-    let map: HashMap<ObjectId, ObjectId> =
-        keep.iter().filter(|id| from.pdf.objects.contains_key(id)).map(|id| (*id, to.pdf.new_object_id())).collect();
+    let map: HashMap<ObjectId, ObjectId> = keep
+        .iter()
+        .filter(|id| from.pdf.objects.contains_key(id))
+        .map(|id| (*id, to.pdf.new_object_id()))
+        .collect();
     for (old, new) in &map {
         let mut o = from.pdf.objects[old].clone();
         remap(&mut o, &map);
@@ -166,8 +169,8 @@ pub fn duplicate(doc: &mut Doc, picks: &[usize]) -> Result<()> {
 /// Adds an empty page before `at`, the size of its neighbour.
 pub fn blank(doc: &mut Doc, at: usize) -> Result<()> {
     let near = at.saturating_sub(1).min(doc.page_count().saturating_sub(1));
-    let (b, turn) = crate::render::page_box(doc, near)
-        .unwrap_or((crate::geom::Rect::new(0.0, 0.0, 595.28, 841.89), 0));
+    let (b, turn) =
+        crate::render::page_box(doc, near).unwrap_or((crate::geom::Rect::new(0.0, 0.0, 595.28, 841.89), 0));
     let (w, h) = if turn % 180 == 90 { (b.height(), b.width()) } else { (b.width(), b.height()) };
     let id = add_page(doc, w, h, Dictionary::new(), b"");
     let mut list = doc.pages().to_vec();
@@ -180,10 +183,7 @@ fn add_page(doc: &mut Doc, w: f64, h: f64, res: Dictionary, content: &[u8]) -> O
     let c = doc.add_stream(Dictionary::new(), content);
     doc.add(Dictionary::from_iter([
         ("Type", Object::Name(b"Page".to_vec())),
-        (
-            "MediaBox",
-            Object::Array(vec![0.into(), 0.into(), Object::Real(w), Object::Real(h)]),
-        ),
+        ("MediaBox", Object::Array(vec![0.into(), 0.into(), Object::Real(w), Object::Real(h)])),
         ("Resources", Object::Dictionary(res)),
         ("Contents", Object::Reference(c)),
     ]))

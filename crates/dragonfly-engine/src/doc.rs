@@ -91,9 +91,7 @@ impl Doc {
         let mut pdf = match pdf {
             Ok(d) => d,
             Err(
-                lopdf::Error::InvalidPassword
-                | lopdf::Error::Decryption(_)
-                | lopdf::Error::Unimplemented(_),
+                lopdf::Error::InvalidPassword | lopdf::Error::Decryption(_) | lopdf::Error::Unimplemented(_),
             ) => return Err(Error::Password),
             Err(e) => return bad(format!("This PDF is damaged and could not be read ({e}).")),
         };
@@ -112,16 +110,8 @@ impl Doc {
             lock = Lock::Kept { state: Box::new(state), password };
         }
         pdf.trailer.remove(b"Encrypt");
-        let mut doc = Doc {
-            pdf,
-            pages: vec![],
-            undo: vec![],
-            redo: vec![],
-            open: None,
-            rev: 0,
-            lock,
-            rights,
-        };
+        let mut doc =
+            Doc { pdf, pages: vec![], undo: vec![], redo: vec![], open: None, rev: 0, lock, rights };
         doc.flatten_pages();
         if doc.pages.is_empty() {
             return bad("This PDF has no pages we can read.");
@@ -259,12 +249,7 @@ impl Doc {
                     None => dict,
                     Some(k) => dict.get_mut(k).unwrap().as_dict_mut().unwrap(),
                 };
-                holder
-                    .get_mut(b"Font")
-                    .unwrap()
-                    .as_dict_mut()
-                    .unwrap()
-                    .set(name, Object::Reference(new));
+                holder.get_mut(b"Font").unwrap().as_dict_mut().unwrap().set(name, Object::Reference(new));
             }
         }
     }
@@ -430,10 +415,7 @@ impl Doc {
         if let Some((k, _)) = g.iter().find(|(_, v)| id_of(v) == Some(value)) {
             return k.clone();
         }
-        let name = (0..)
-            .map(|i| format!("{prefix}{i}").into_bytes())
-            .find(|n| !g.has(n))
-            .unwrap();
+        let name = (0..).map(|i| format!("{prefix}{i}").into_bytes()).find(|n| !g.has(n)).unwrap();
         g.set(name.clone(), Object::Reference(value));
         res.set(group, Object::Dictionary(g));
         name
@@ -452,8 +434,7 @@ impl Doc {
 
     pub(crate) fn begin(&mut self, label: &str) {
         debug_assert!(self.open.is_none());
-        self.open =
-            Some(Step { label: label.into(), before: HashMap::new(), pages: self.pages.clone() });
+        self.open = Some(Step { label: label.into(), before: HashMap::new(), pages: self.pages.clone() });
     }
 
     pub(crate) fn commit(&mut self) {
@@ -473,14 +454,14 @@ impl Doc {
     }
 
     /// Runs one user action; if it fails, nothing changes.
-    pub(crate) fn action<T>(
-        &mut self,
-        label: &str,
-        f: impl FnOnce(&mut Doc) -> Result<T>,
-    ) -> Result<T> {
+    pub(crate) fn action<T>(&mut self, label: &str, f: impl FnOnce(&mut Doc) -> Result<T>) -> Result<T> {
         self.begin(label);
         let r = f(self);
-        if r.is_ok() { self.commit() } else { self.rollback() }
+        if r.is_ok() {
+            self.commit()
+        } else {
+            self.rollback()
+        }
         r
     }
 
@@ -668,8 +649,8 @@ fn is_owner(pdf: &Document, state: &EncryptionState, password: &str) -> bool {
 }
 
 fn protect(out: &mut Document, password: &str) -> Result<()> {
-    use lopdf::encryption::crypt_filters::{Aes256CryptFilter, CryptFilter};
     use lopdf::EncryptionVersion;
+    use lopdf::encryption::crypt_filters::{Aes256CryptFilter, CryptFilter};
     use std::collections::BTreeMap;
     use std::sync::Arc;
     let mut key = [0u8; 32];
@@ -712,11 +693,7 @@ pub(crate) fn dict_mut(o: &mut Object) -> Option<&mut Dictionary> {
 }
 
 pub(crate) fn stream_data(s: &Stream) -> Vec<u8> {
-    if s.dict.has(b"Filter") {
-        s.decompressed_content().unwrap_or_default()
-    } else {
-        s.content.clone()
-    }
+    if s.dict.has(b"Filter") { s.decompressed_content().unwrap_or_default() } else { s.content.clone() }
 }
 
 pub(crate) fn packed(dict: Dictionary, data: &[u8]) -> Stream {
@@ -731,7 +708,9 @@ pub(crate) fn walk_refs(o: &Object, f: &mut impl FnMut(ObjectId)) {
         Object::Array(a) => a.iter().for_each(|o| walk_refs(o, f)),
         Object::Dictionary(d) => {
             // Form fields need their parent, which holds the name and value.
-            let field = d.has(b"T") || d.has(b"FT") || d.get(b"Subtype").and_then(Object::as_name).is_ok_and(|n| n == b"Widget");
+            let field = d.has(b"T")
+                || d.has(b"FT")
+                || d.get(b"Subtype").and_then(Object::as_name).is_ok_and(|n| n == b"Widget");
             for (k, v) in d.iter() {
                 if !UPLINKS.contains(&k.as_slice()) || field && k == b"Parent" {
                     walk_refs(v, f);

@@ -128,10 +128,7 @@ fn parts(doc: &Doc, bank: &mut FontBank, picks: &[usize], pictures: bool) -> Res
         for b in order(&t) {
             let b = &t.blocks[b];
             let y = m.apply(t.block_corners(b)[0].0, t.block_corners(b)[0].1).1;
-            list.push((
-                y,
-                Part::Para { runs: runs(&t, b), align: b.align, size: t.lines[b.lines[0]].size },
-            ));
+            list.push((y, Part::Para { runs: runs(&t, b), align: b.align, size: t.lines[b.lines[0]].size }));
         }
         if pictures {
             for p in t.placed.iter().filter(|p| p.image) {
@@ -237,7 +234,13 @@ fn markdown(parts: &[Part]) -> String {
                         o.push_str(&r.text);
                         continue;
                     }
-                    let mark = if b && i { "***" } else if b { "**" } else { "*" };
+                    let mark = if b && i {
+                        "***"
+                    } else if b {
+                        "**"
+                    } else {
+                        "*"
+                    };
                     let lead = r.text.len() - r.text.trim_start().len();
                     let tail = r.text.trim_end().len();
                     o.push_str(&format!("{}{mark}{core}{mark}{}", &r.text[..lead], &r.text[tail..]));
@@ -317,7 +320,9 @@ pub fn base64(d: &[u8]) -> String {
     const A: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut o = String::with_capacity(d.len() * 4 / 3 + 4);
     for c in d.chunks(3) {
-        let v = (u32::from(c[0]) << 16) | (u32::from(*c.get(1).unwrap_or(&0)) << 8) | u32::from(*c.get(2).unwrap_or(&0));
+        let v = (u32::from(c[0]) << 16)
+            | (u32::from(*c.get(1).unwrap_or(&0)) << 8)
+            | u32::from(*c.get(2).unwrap_or(&0));
         for i in 0..4 {
             if i <= c.len() {
                 o.push(A[(v >> (18 - 6 * i)) as usize & 63] as char);
@@ -380,7 +385,9 @@ fn docx(doc: &Doc, parts: &[Part], picks: &[usize]) -> Result<Vec<u8>> {
                     Align::Center => "center",
                     Align::Justify => "both",
                 };
-                body.push_str(&format!("<w:p><w:pPr><w:spacing w:after=\"120\"/><w:jc w:val=\"{jc}\"/></w:pPr>"));
+                body.push_str(&format!(
+                    "<w:p><w:pPr><w:spacing w:after=\"120\"/><w:jc w:val=\"{jc}\"/></w:pPr>"
+                ));
                 for r in runs {
                     let family = library_family(&r.font);
                     let size = (r.size * 2.0).round().max(2.0);

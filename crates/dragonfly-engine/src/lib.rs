@@ -10,9 +10,9 @@ pub mod render;
 pub mod text;
 
 pub use doc::{Doc, Error, Result};
+pub mod api;
+pub mod export;
 pub mod images;
 pub mod marks;
-pub mod pages;
-pub mod export;
 pub mod meta;
-pub mod api;
+pub mod pages;

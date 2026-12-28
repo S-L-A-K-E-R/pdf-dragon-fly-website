@@ -22,70 +22,207 @@ pub type DocId = u32;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Req {
     /// Opens the attached PDF.
-    Open { password: Option<String> },
+    Open {
+        password: Option<String>,
+    },
     /// Starts a new document from the attached picture.
     OpenPicture,
-    Close { doc: DocId },
-    State { doc: DocId },
-    Render { doc: DocId, page: usize, scale: f64, clip: Option<Rect> },
-    Page { doc: DocId, page: usize },
+    Close {
+        doc: DocId,
+    },
+    State {
+        doc: DocId,
+    },
+    Render {
+        doc: DocId,
+        page: usize,
+        scale: f64,
+        clip: Option<Rect>,
+    },
+    Page {
+        doc: DocId,
+        page: usize,
+    },
 
-    EditOpen { doc: DocId, page: usize, block: usize },
-    EditText { text: String },
+    EditOpen {
+        doc: DocId,
+        page: usize,
+        block: usize,
+    },
+    EditText {
+        text: String,
+    },
     /// The movement is in screen points.
-    EditStyle { style: BlockStyle },
+    EditStyle {
+        style: BlockStyle,
+    },
     /// Lays out again, after a font has arrived.
     EditAgain,
     EditDone,
     EditCancel,
 
     /// The list of fonts the app can fetch.
-    Catalog { entries: Vec<Entry> },
+    Catalog {
+        entries: Vec<Entry>,
+    },
     /// The attached font file. `file` names a catalog font, otherwise it is a new one.
-    AddFont { file: Option<String>, origin: Origin },
+    AddFont {
+        file: Option<String>,
+        origin: Origin,
+    },
     Fonts,
 
-    AddPicture { doc: DocId, page: usize, kind: String, rect: Rect },
-    AddDrawing { doc: DocId, page: usize, drawing: Drawing },
+    AddPicture {
+        doc: DocId,
+        page: usize,
+        kind: String,
+        rect: Rect,
+    },
+    AddDrawing {
+        doc: DocId,
+        page: usize,
+        drawing: Drawing,
+    },
     /// The outline of some text, for signatures.
-    TextPath { font: String, text: String, size: f64 },
-    AddText { doc: DocId, page: usize, font: String, text: NewText },
+    TextPath {
+        font: String,
+        text: String,
+        size: f64,
+    },
+    AddText {
+        doc: DocId,
+        page: usize,
+        font: String,
+        text: NewText,
+    },
     /// Writes on many pages. `{n}` and `{total}` become page numbers.
-    Stamp { doc: DocId, pages: Vec<usize>, font: String, text: NewText, place: Place },
+    Stamp {
+        doc: DocId,
+        pages: Vec<usize>,
+        font: String,
+        text: NewText,
+        place: Place,
+    },
     /// The item without the page around it.
-    ShowItem { doc: DocId, page: usize, index: usize, scale: f64 },
-    MoveItem { doc: DocId, page: usize, index: usize, by: Mat },
-    RemoveItem { doc: DocId, page: usize, index: usize },
+    ShowItem {
+        doc: DocId,
+        page: usize,
+        index: usize,
+        scale: f64,
+    },
+    MoveItem {
+        doc: DocId,
+        page: usize,
+        index: usize,
+        by: Mat,
+    },
+    RemoveItem {
+        doc: DocId,
+        page: usize,
+        index: usize,
+    },
     /// Shows the attached picture in place of another.
-    SwapPicture { doc: DocId, page: usize, index: usize },
+    SwapPicture {
+        doc: DocId,
+        page: usize,
+        index: usize,
+    },
 
     /// Copies pages from one open document into another.
-    Insert { doc: DocId, at: usize, from: DocId, pages: Vec<usize> },
-    InsertPicture { doc: DocId, at: usize },
-    Blank { doc: DocId, at: usize },
-    Delete { doc: DocId, pages: Vec<usize> },
-    Relocate { doc: DocId, pages: Vec<usize>, to: usize },
-    Rotate { doc: DocId, pages: Vec<usize>, degrees: i64 },
-    Duplicate { doc: DocId, pages: Vec<usize> },
+    Insert {
+        doc: DocId,
+        at: usize,
+        from: DocId,
+        pages: Vec<usize>,
+    },
+    InsertPicture {
+        doc: DocId,
+        at: usize,
+    },
+    Blank {
+        doc: DocId,
+        at: usize,
+    },
+    Delete {
+        doc: DocId,
+        pages: Vec<usize>,
+    },
+    Relocate {
+        doc: DocId,
+        pages: Vec<usize>,
+        to: usize,
+    },
+    Rotate {
+        doc: DocId,
+        pages: Vec<usize>,
+        degrees: i64,
+    },
+    Duplicate {
+        doc: DocId,
+        pages: Vec<usize>,
+    },
     /// Opens a new document with the given pages.
-    Extract { doc: DocId, pages: Vec<usize> },
+    Extract {
+        doc: DocId,
+        pages: Vec<usize>,
+    },
     /// One PDF per group of pages, packed in a ZIP file.
-    Split { doc: DocId, groups: Vec<Vec<usize>>, name: String },
+    Split {
+        doc: DocId,
+        groups: Vec<Vec<usize>>,
+        name: String,
+    },
 
-    Find { doc: DocId, text: String, exact_case: bool },
+    Find {
+        doc: DocId,
+        text: String,
+        exact_case: bool,
+    },
     /// Replaces one hit, or all of them.
-    Replace { doc: DocId, text: String, with: String, exact_case: bool, only: Option<Hit> },
+    Replace {
+        doc: DocId,
+        text: String,
+        with: String,
+        exact_case: bool,
+        only: Option<Hit>,
+    },
 
-    Report { doc: DocId },
-    SetInfo { doc: DocId, fields: Vec<Field> },
-    Clean { doc: DocId, what: Clean },
-    Shrink { doc: DocId, side: u32, quality: u8 },
-    Protect { doc: DocId, password: String },
+    Report {
+        doc: DocId,
+    },
+    SetInfo {
+        doc: DocId,
+        fields: Vec<Field>,
+    },
+    Clean {
+        doc: DocId,
+        what: Clean,
+    },
+    Shrink {
+        doc: DocId,
+        side: u32,
+        quality: u8,
+    },
+    Protect {
+        doc: DocId,
+        password: String,
+    },
 
-    Undo { doc: DocId },
-    Redo { doc: DocId },
-    Save { doc: DocId },
-    Export { doc: DocId, pages: Vec<usize>, format: Format, scale: f64 },
+    Undo {
+        doc: DocId,
+    },
+    Redo {
+        doc: DocId,
+    },
+    Save {
+        doc: DocId,
+    },
+    Export {
+        doc: DocId,
+        pages: Vec<usize>,
+        format: Format,
+        scale: f64,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -188,7 +325,10 @@ pub enum Resp {
     Done,
     State(State),
     /// Pixels are attached.
-    Picture { width: u32, height: u32 },
+    Picture {
+        width: u32,
+        height: u32,
+    },
     Page(PageView),
     Edit(EditView),
     Path(Vec<marks::Seg>),
@@ -196,11 +336,21 @@ pub enum Resp {
     Fonts(Vec<Entry>),
     Hits(Vec<HitView>),
     /// How many places changed, and fonts that had to be replaced.
-    Replaced { state: State, count: usize, notes: Vec<FontNote> },
+    Replaced {
+        state: State,
+        count: usize,
+        notes: Vec<FontNote>,
+    },
     Report(Report),
-    Shrunk { state: State, saved: usize },
+    Shrunk {
+        state: State,
+        saved: usize,
+    },
     /// The file is attached.
-    File { ext: String, mime: String },
+    File {
+        ext: String,
+        mime: String,
+    },
     NeedPassword,
     Failed(String),
 }
@@ -301,12 +451,7 @@ impl Engine {
         Ok((Resp::State(self.state(self.next)?), None))
     }
 
-    fn change(
-        &mut self,
-        id: DocId,
-        label: &str,
-        f: impl FnOnce(&mut Doc) -> Result<()>,
-    ) -> Result<Reply> {
+    fn change(&mut self, id: DocId, label: &str, f: impl FnOnce(&mut Doc) -> Result<()>) -> Result<Reply> {
         self.finish_edit()?;
         self.get(id)?.change(label, f)?;
         Ok((Resp::State(self.state(id)?), None))
@@ -342,7 +487,9 @@ impl Engine {
                 let id = o.doc.page_id(page)?;
                 let session = Session::open(id, o.text(page)?, block)?;
                 if session.hidden() {
-                    return bad("This page is a scan, so its words are part of a picture. Editing scans will come later.");
+                    return bad(
+                        "This page is a scan, so its words are part of a picture. Editing scans will come later.",
+                    );
                 }
                 o.doc.begin("Edit text");
                 self.edit = Some(Editing { doc, page, session });
@@ -383,8 +530,9 @@ impl Engine {
             }
             Req::Fonts => Ok((Resp::Fonts(self.lib.entries.clone()), None)),
 
-            Req::AddPicture { doc, page, kind, rect } => self
-                .change(doc, "Add picture", |d| marks::add_picture(d, page, &kind, rect, &data)),
+            Req::AddPicture { doc, page, kind, rect } => {
+                self.change(doc, "Add picture", |d| marks::add_picture(d, page, &kind, rect, &data))
+            }
             Req::AddDrawing { doc, page, drawing } => {
                 let label = format!("Add {}", drawing.kind);
                 self.change(doc, &label, |d| marks::add_drawing(d, page, &drawing))
@@ -486,9 +634,7 @@ impl Engine {
                 Ok((Resp::File { ext: "zip".into(), mime: "application/zip".into() }, Some(b)))
             }
 
-            Req::Find { doc, text, exact_case } => {
-                Ok((Resp::Hits(self.find(doc, &text, exact_case)?), None))
-            }
+            Req::Find { doc, text, exact_case } => Ok((Resp::Hits(self.find(doc, &text, exact_case)?), None)),
             Req::Replace { doc, text, with, exact_case, only } => {
                 self.replace(doc, &text, &with, exact_case, only)
             }
@@ -497,12 +643,8 @@ impl Engine {
                 self.finish_edit()?;
                 Ok((Resp::Report(meta::report(&self.get(doc)?.doc)), None))
             }
-            Req::SetInfo { doc, fields } => {
-                self.change(doc, "Edit details", |d| meta::set_info(d, &fields))
-            }
-            Req::Clean { doc, what } => {
-                self.change(doc, "Remove hidden data", |d| meta::clean(d, what))
-            }
+            Req::SetInfo { doc, fields } => self.change(doc, "Edit details", |d| meta::set_info(d, &fields)),
+            Req::Clean { doc, what } => self.change(doc, "Remove hidden data", |d| meta::clean(d, what)),
             Req::Shrink { doc, side, quality } => {
                 self.finish_edit()?;
                 let saved = self.get(doc)?.change("Make smaller", |d| images::shrink(d, side, quality))?;
@@ -626,7 +768,11 @@ impl Engine {
         if let Some(e) = self.edit.take()
             && let Some(o) = self.docs.get_mut(&e.doc)
         {
-            if e.session.is_applied() { o.doc.commit() } else { o.doc.rollback() }
+            if e.session.is_applied() {
+                o.doc.commit()
+            } else {
+                o.doc.rollback()
+            }
             o.bank.clear();
         }
         Ok(())

@@ -45,14 +45,7 @@ impl Mat {
             return None;
         }
         let [a, b, c, d, e, f] = self.0;
-        Some(Mat([
-            d / det,
-            -b / det,
-            -c / det,
-            a / det,
-            (c * f - d * e) / det,
-            (b * e - a * f) / det,
-        ]))
+        Some(Mat([d / det, -b / det, -c / det, a / det, (c * f - d * e) / det, (b * e - a * f) / det]))
     }
 
     pub fn with_origin(&self, x: f64, y: f64) -> Mat {
@@ -68,12 +61,8 @@ impl Mat {
 
     /// The box around a transformed rectangle.
     pub fn bbox(&self, r: Rect) -> Rect {
-        let pts = [
-            self.apply(r.x0, r.y0),
-            self.apply(r.x1, r.y0),
-            self.apply(r.x0, r.y1),
-            self.apply(r.x1, r.y1),
-        ];
+        let pts =
+            [self.apply(r.x0, r.y0), self.apply(r.x1, r.y0), self.apply(r.x0, r.y1), self.apply(r.x1, r.y1)];
         pts.iter().fold(Rect::EMPTY, |acc, p| acc.add(p.0, p.1))
     }
 }
@@ -99,12 +88,7 @@ impl Rect {
     }
 
     pub fn union(self, o: Rect) -> Rect {
-        Rect {
-            x0: self.x0.min(o.x0),
-            y0: self.y0.min(o.y0),
-            x1: self.x1.max(o.x1),
-            y1: self.y1.max(o.y1),
-        }
+        Rect { x0: self.x0.min(o.x0), y0: self.y0.min(o.y0), x1: self.x1.max(o.x1), y1: self.y1.max(o.y1) }
     }
 
     pub fn width(&self) -> f64 {
