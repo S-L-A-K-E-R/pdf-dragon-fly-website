@@ -516,9 +516,9 @@ pub fn FontNotes() -> impl IntoView {
                                                 </button>
                                             }
                                         })}
-                                        <a class="chip" href=search target="_blank" rel="noopener noreferrer">
+                                        <button class="chip" on:click=move |_| host::visit(search.clone())>
                                             {if sold { "Find the license" } else { "Find the font" }}
-                                        </a>
+                                        </button>
                                     </div>
                             </div>
                         </div>

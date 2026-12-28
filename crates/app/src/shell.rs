@@ -43,6 +43,18 @@ pub fn Shell() -> impl IntoView {
             e.prevent_default();
         }
     });
+    // The desktop shell asks before it closes the window, and tells when files arrive later.
+    let unsaved = Memo::new(move |_| {
+        a.tabs.with(|t| t.iter().any(Tab::dirty))
+            || a.edit.with(|e| e.as_ref().is_some_and(|e| e.view.changed))
+    });
+    Effect::new(move |_| {
+        let yes = unsaved.get();
+        spawn_local(host::unsaved(yes));
+    });
+    window_event_listener(ev::Custom::<web_sys::CustomEvent>::new("dragonfly-files"), move |_| {
+        spawn_local(async move { a.open_all(host::startup_files().await).await });
+    });
     let over = RwSignal::new(0i32);
     let files = |e: &DragEvent| {
         e.data_transfer().is_some_and(|d| d.types().iter().any(|t| t.as_string().as_deref() == Some("Files")))

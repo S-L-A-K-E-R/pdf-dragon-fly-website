@@ -29,7 +29,7 @@ pub fn is_desktop() -> bool {
     })
 }
 
-/// Calls the desktop shell. Raw bytes go as the body, everything else as named arguments.
+/// Calls the desktop shell.
 async fn invoke(cmd: &str, args: &[(&str, JsValue)]) -> Result<JsValue, String> {
     let f = invoke_fn().ok_or("not the desktop app")?;
     let o = Object::new();
@@ -40,6 +40,39 @@ async fn invoke(cmd: &str, args: &[(&str, JsValue)]) -> Result<JsValue, String> 
     JsFuture::from(p.unchecked_into::<Promise>())
         .await
         .map_err(|e| e.as_string().unwrap_or_else(|| "The computer refused.".into()))
+}
+
+/// Bytes travel as the body, since as an argument they would become a list of numbers.
+async fn write(path: &str, data: &Uint8Array) -> Result<(), String> {
+    let f = invoke_fn().ok_or("not the desktop app")?;
+    let (options, headers) = (Object::new(), Object::new());
+    let _ = Reflect::set(&headers, &"path".into(), &js_sys::encode_uri_component(path));
+    let _ = Reflect::set(&options, &"headers".into(), &headers);
+    let p = f
+        .call3(&JsValue::NULL, &"write_file".into(), data, &options)
+        .map_err(|e| format!("{e:?}"))?;
+    JsFuture::from(p.unchecked_into::<Promise>())
+        .await
+        .map_err(|e| e.as_string().unwrap_or_else(|| "The file could not be written.".into()))?;
+    Ok(())
+}
+
+/// Tells the desktop shell whether closing the window would lose work.
+pub async fn unsaved(yes: bool) {
+    if is_desktop() {
+        let _ = invoke("unsaved", &[("yes", yes.into())]).await;
+    }
+}
+
+/// Opens a web page. The desktop window itself never leaves the app.
+pub fn visit(url: String) {
+    if is_desktop() {
+        leptos::task::spawn_local(async move {
+            let _ = invoke("visit", &[("url", url.into())]).await;
+        });
+    } else if let Some(w) = window() {
+        let _ = w.open_with_url_and_target_and_features(&url, "_blank", "noopener,noreferrer");
+    }
 }
 
 pub async fn read(f: &File) -> Option<Picked> {
@@ -125,7 +158,7 @@ pub async fn save(
                 None => return Ok(None),
             },
         };
-        invoke("write_file", &[("path", path.as_str().into()), ("data", data.into())]).await?;
+        write(&path, data).await?;
         return Ok(Some(path));
     }
     let bag = BlobPropertyBag::new();
