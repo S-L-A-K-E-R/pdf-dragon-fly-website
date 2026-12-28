@@ -1,0 +1,14 @@
+[package]
+name = "font-library"
+description = "Collects the open fonts that PDF Dragonfly uses when a PDF lacks a letter"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+dragonfly-engine = { path = "../dragonfly-engine" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+skrifa = "0.50"

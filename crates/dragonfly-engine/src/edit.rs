@@ -79,6 +79,8 @@ pub struct Session {
 pub struct FontNote {
     /// The font of the PDF, in readable form.
     pub font: String,
+    /// Its exact name in the file, for looking it up on the computer.
+    pub exact: String,
     pub letters: String,
     /// The stand-in, if any.
     pub using: Option<String>,
@@ -363,6 +365,7 @@ impl Session {
                     Some(p) => {
                         let note = FontNote {
                             font: library::spoken_name(&font.name),
+                            exact: font.name.clone(),
                             letters: ch.into(),
                             using: Some(p.entry.family.clone()),
                             how: Some(p.how),
@@ -383,6 +386,7 @@ impl Session {
                         Way::Nothing,
                         FontNote {
                             font: library::spoken_name(&font.name),
+                            exact: font.name.clone(),
                             letters: ch.into(),
                             using: None,
                             how: None,

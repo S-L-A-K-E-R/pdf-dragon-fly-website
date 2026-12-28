@@ -2,6 +2,7 @@
 //! Used when a PDF lacks a letter, and for new text.
 
 use crate::doc::{Doc, Result, bad};
+use crate::marks::Seg;
 use crate::fonts::{PROBE, PdfFont, Shape1, utf16_hex};
 use lopdf::{Dictionary, Object, ObjectId};
 use serde::{Deserialize, Serialize};
@@ -83,6 +84,64 @@ impl Face {
         let g = f.charmap().map(c).filter(|g| g.to_u32() != 0)?;
         let m = f.glyph_metrics(skrifa::instance::Size::unscaled(), skrifa::instance::LocationRef::default());
         Some((g.to_u32() as u16, f64::from(m.advance_width(g)?) / self.upem * 1000.0))
+    }
+
+    /// The outline of a line of text, starting at the origin, y down.
+    pub fn path(&self, text: &str, size: f64) -> Vec<Seg> {
+        let f = self.font();
+        let outlines = f.outline_glyphs();
+        let mut t = Tracer { out: vec![], k: size / self.upem, x: 0.0, last: (0.0, 0.0) };
+        for c in text.chars() {
+            let Some((g, w)) = self.glyph(c) else { continue };
+            if let Some(o) = outlines.get(skrifa::GlyphId::new(g.into())) {
+                let set = skrifa::outline::DrawSettings::unhinted(
+                    skrifa::instance::Size::unscaled(),
+                    skrifa::instance::LocationRef::default(),
+                );
+                let _ = o.draw(set, &mut t);
+            }
+            t.x += w * size / 1000.0;
+        }
+        t.out
+    }
+}
+
+struct Tracer {
+    out: Vec<Seg>,
+    k: f64,
+    x: f64,
+    last: (f64, f64),
+}
+
+impl Tracer {
+    fn at(&self, x: f32, y: f32) -> (f64, f64) {
+        (self.x + f64::from(x) * self.k, -f64::from(y) * self.k)
+    }
+}
+
+impl OutlinePen for Tracer {
+    fn move_to(&mut self, x: f32, y: f32) {
+        self.last = self.at(x, y);
+        self.out.push(Seg::M(self.last.0, self.last.1));
+    }
+    fn line_to(&mut self, x: f32, y: f32) {
+        self.last = self.at(x, y);
+        self.out.push(Seg::L(self.last.0, self.last.1));
+    }
+    fn quad_to(&mut self, cx: f32, cy: f32, x: f32, y: f32) {
+        let (a, c, b) = (self.last, self.at(cx, cy), self.at(x, y));
+        let near = |p: (f64, f64)| (p.0 + (c.0 - p.0) * 2.0 / 3.0, p.1 + (c.1 - p.1) * 2.0 / 3.0);
+        let (p, q) = (near(a), near(b));
+        self.out.push(Seg::C(p.0, p.1, q.0, q.1, b.0, b.1));
+        self.last = b;
+    }
+    fn curve_to(&mut self, a: f32, b: f32, c: f32, d: f32, x: f32, y: f32) {
+        let (p, q, e) = (self.at(a, b), self.at(c, d), self.at(x, y));
+        self.out.push(Seg::C(p.0, p.1, q.0, q.1, e.0, e.1));
+        self.last = e;
+    }
+    fn close(&mut self) {
+        self.out.push(Seg::Z);
     }
 }
 
@@ -217,14 +276,14 @@ impl Library {
         let (family, bold, italic) = split_name(&font.name);
         let (bold, italic) = (bold || font.bold, italic || font.italic);
         let shape = font.shape();
-        let twin = twin_of(&family);
         let mut best: Option<(f64, &Entry, Match)> = None;
         for e in self.entries.iter().filter(|e| e.has(c)) {
             let fam = squash(&e.family);
             let exact = e.names.iter().any(|n| squash(n) == squash(&font.name));
+            let twin = twin_rank(&family, &fam);
             let how = if exact || fam == family {
                 Match::Same
-            } else if twin == Some(fam.as_str()) {
+            } else if twin.is_some() {
                 Match::Twin
             } else {
                 Match::Close
@@ -234,7 +293,7 @@ impl Library {
             let base = match how {
                 Match::Same if exact => 0.0,
                 Match::Same => 1.0 + style,
-                Match::Twin => 5.0 + style,
+                Match::Twin => 5.0 + twin.unwrap_or(0) as f64 + style,
                 Match::Close => {
                     20.0 + style
                         + distance(&shape, e)
@@ -295,23 +354,57 @@ pub fn split_name(name: &str) -> (String, bool, bool) {
     (fam, bold, italic)
 }
 
+/// LaTeX fonts have short names with the design size at the end, such as CMR10 or SFRM1095.
+fn tex_family(family: &str) -> Option<&'static str> {
+    let stem = family.trim_end_matches(|c: char| c.is_ascii_digit());
+    Some(match stem {
+        "cmr" | "cmbx" | "cmb" | "cmti" | "cmbxti" | "cmsl" | "cmmi" | "sfrm" | "sfbx" | "sfti" | "sfsl"
+        | "sfbi" | "cmcsc" => "cmuserif",
+        "cmss" | "cmssbx" | "cmssi" | "sfss" | "sfsx" | "sfsi" | "cmssdc" => "cmusansserif",
+        "cmtt" | "cmitt" | "cmsltt" | "sftt" | "sfit" | "sfst" => "cmutypewritertext",
+        s if s.starts_with("lmroman") => "cmuserif",
+        s if s.starts_with("lmsans") => "cmusansserif",
+        s if s.starts_with("lmmono") => "cmutypewritertext",
+        _ => return None,
+    })
+}
+
 /// Open fonts designed to replace a commercial one, or that are the same design under another name.
-fn twin_of(family: &str) -> Option<&'static str> {
+fn twin_rank(family: &str, other: &str) -> Option<usize> {
     const TWINS: &[(&str, &str)] = &[
         ("arial", "arimo"),
+        ("helvetica", "texgyreheros"),
         ("helvetica", "arimo"),
-        ("nimbussans", "arimo"),
-        ("nimbussanl", "arimo"),
+        ("nimbussans", "texgyreheros"),
+        ("nimbussanl", "texgyreheros"),
+        ("helveticacondensed", "texgyreheroscn"),
         ("liberationsans", "arimo"),
         ("timesnewroman", "tinos"),
+        ("times", "texgyretermes"),
         ("times", "tinos"),
-        ("timesroman", "tinos"),
-        ("nimbusroman", "tinos"),
-        ("nimbusromno9l", "tinos"),
+        ("timesroman", "texgyretermes"),
+        ("nimbusroman", "texgyretermes"),
+        ("nimbusromno9l", "texgyretermes"),
         ("liberationserif", "tinos"),
         ("couriernew", "cousine"),
+        ("courier", "texgyrecursor"),
         ("courier", "cousine"),
-        ("nimbusmono", "cousine"),
+        ("nimbusmono", "texgyrecursor"),
+        ("nimbusmonl", "texgyrecursor"),
+        ("palatino", "texgyrepagella"),
+        ("palatinolinotype", "texgyrepagella"),
+        ("urwpalladiol", "texgyrepagella"),
+        ("bookman", "texgyrebonum"),
+        ("itcbookman", "texgyrebonum"),
+        ("bookmanoldstyle", "texgyrebonum"),
+        ("newcenturyschlbk", "texgyreschola"),
+        ("centuryschoolbook", "texgyreschola"),
+        ("centuryschl", "texgyreschola"),
+        ("avantgarde", "texgyreadventor"),
+        ("itcavantgardegothic", "texgyreadventor"),
+        ("centurygothic", "texgyreadventor"),
+        ("urwgothicl", "texgyreadventor"),
+        ("zapfchancery", "texgyrechorus"),
         ("liberationmono", "cousine"),
         ("calibri", "carlito"),
         ("cambria", "caladea"),
@@ -328,7 +421,10 @@ fn twin_of(family: &str) -> Option<&'static str> {
         ("gillsans", "cabin"),
         ("comicsansms", "comicneue"),
     ];
-    TWINS.iter().find(|(a, _)| *a == family).map(|(_, b)| *b)
+    if let Some(t) = tex_family(family) {
+        return (t == other).then_some(0);
+    }
+    TWINS.iter().filter(|(a, _)| *a == family).position(|(_, b)| *b == other)
 }
 
 /// `HelveticaNeue-BoldItalic` as a person would say it: `Helvetica Neue Bold Italic`.

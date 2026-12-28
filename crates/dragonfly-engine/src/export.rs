@@ -347,6 +347,25 @@ impl Zip {
     }
 }
 
+/// Several files as one ZIP. Files that would share a name are numbered.
+pub fn pack(files: &[(String, Vec<u8>)]) -> Result<Vec<u8>> {
+    let mut z = Zip::new();
+    let mut used = std::collections::HashSet::new();
+    for (name, data) in files {
+        let mut n = name.clone();
+        let mut k = 2;
+        while !used.insert(n.clone()) {
+            n = match name.rsplit_once('.') {
+                Some((a, b)) => format!("{a} ({k}).{b}"),
+                None => format!("{name} ({k})"),
+            };
+            k += 1;
+        }
+        z.add(&n, data)?;
+    }
+    z.done()
+}
+
 fn docx(doc: &Doc, parts: &[Part], picks: &[usize]) -> Result<Vec<u8>> {
     let mut z = Zip::new();
     let mut body = String::new();

@@ -46,6 +46,8 @@ pub enum Req {
 
     AddPicture { doc: DocId, page: usize, kind: String, rect: Rect },
     AddDrawing { doc: DocId, page: usize, drawing: Drawing },
+    /// The outline of some text, for signatures.
+    TextPath { font: String, text: String, size: f64 },
     AddText { doc: DocId, page: usize, font: String, text: NewText },
     /// Writes on many pages. `{n}` and `{total}` become page numbers.
     Stamp { doc: DocId, pages: Vec<usize>, font: String, text: NewText, place: Place },
@@ -64,6 +66,8 @@ pub enum Req {
     Duplicate { doc: DocId, pages: Vec<usize> },
     /// Opens a new document with the given pages.
     Extract { doc: DocId, pages: Vec<usize> },
+    /// One PDF per group of pages, packed in a ZIP file.
+    Split { doc: DocId, groups: Vec<Vec<usize>>, name: String },
 
     Find { doc: DocId, text: String, exact_case: bool },
     /// Replaces one hit, or all of them.
@@ -184,6 +188,7 @@ pub enum Resp {
     Picture { width: u32, height: u32 },
     Page(PageView),
     Edit(EditView),
+    Path(Vec<marks::Seg>),
     Font(Entry),
     Fonts(Vec<Entry>),
     Hits(Vec<HitView>),
@@ -376,6 +381,10 @@ impl Engine {
                 let label = format!("Add {}", drawing.kind);
                 self.change(doc, &label, |d| marks::add_drawing(d, page, &drawing))
             }
+            Req::TextPath { font, text, size } => {
+                let face = self.lib.face(&font).ok_or(Error::Bad("This font is not loaded yet.".into()))?;
+                Ok((Resp::Path(face.path(&text, size)), None))
+            }
             Req::AddText { doc, page, font, text } => {
                 let face = self.lib.face(&font).ok_or(Error::Bad("This font is not loaded yet.".into()))?;
                 self.change(doc, "Add text", |d| marks::add_text(d, page, &face, &text))
@@ -443,6 +452,23 @@ impl Engine {
                 self.finish_edit()?;
                 let new = pages::extract(&self.get(doc)?.doc, &p)?;
                 self.keep(new)
+            }
+
+            Req::Split { doc, groups, name } => {
+                self.finish_edit()?;
+                let o = self.get(doc)?;
+                let mut files = vec![];
+                for g in &groups {
+                    let part = pages::extract(&o.doc, g)?;
+                    let label = match g[..] {
+                        [] => continue,
+                        [one] => format!("{}", one + 1),
+                        [a, .., b] => format!("{}-{}", a + 1, b + 1),
+                    };
+                    files.push((format!("{name} {label}.pdf"), part.save()?));
+                }
+                let b = export::pack(&files)?;
+                Ok((Resp::File { ext: "zip".into(), mime: "application/zip".into() }, Some(b)))
             }
 
             Req::Find { doc, text, exact_case } => {
