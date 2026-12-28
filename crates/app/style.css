@@ -432,6 +432,9 @@ footer .icon { width: 15px; height: 15px; }
   .hero-logo .logo { width: 84px; height: 84px; }
   .dropzone { flex-direction: column; }
 }
+@media (max-height: 700px) {
+  .middle:has(.edbar) :is(.dock-wrap, .pager) { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   .caret { animation: none; }

@@ -212,6 +212,16 @@ pub fn Colors(value: Signal<[f64; 3]>, set: Callback<[f64; 3]>) -> impl IntoView
     }
 }
 
+/// Height of the window that a phone's keyboard leaves free.
+fn visible_height() -> f64 {
+    let w = window().unwrap();
+    let get = |o: &wasm_bindgen::JsValue, k: &str| js_sys::Reflect::get(o, &k.into()).ok();
+    get(&w, "visualViewport")
+        .and_then(|v| get(&v, "height"))
+        .and_then(|h| h.as_f64())
+        .unwrap_or_else(|| w.inner_height().unwrap().as_f64().unwrap())
+}
+
 /// Caret, selection and tools for the open paragraph. Lives inside its page.
 #[component]
 pub fn Editor(zoom: Signal<f64>) -> impl IntoView {
@@ -220,21 +230,32 @@ pub fn Editor(zoom: Signal<f64>) -> impl IntoView {
         // Only what the overlay needs, so that it does not repaint without reason.
         a.edit.with(|e| e.as_ref().map(|e| (e.view.carets.clone(), e.view.rows.clone(), e.view.up)))
     });
-    // Keep the hidden box near the caret, so that phones scroll to the right place.
-    Effect::new(move |_| {
+    // Keep the caret clear of the bars and the keyboard, and the hidden box near it.
+    Effect::new(move |last: Option<Option<(f64, f64)>>| {
         let (c, _) = a.sel.get();
         let z = zoom.get();
-        let Some((carets, _, up)) = view.get() else { return };
-        let Some(p) = carets.get(c.min(carets.len() - 1)) else { return };
-        let page = window().unwrap().document().unwrap().query_selector(".page.editing").ok().flatten();
+        let (carets, _, up) = view.get()?;
+        let p = *carets.get(c.min(carets.len() - 1))?;
+        let doc = window().unwrap().document().unwrap();
+        let page = doc.query_selector(".page.editing").ok().flatten();
         if let (Some(t), Some(page)) = (typist(), page) {
+            let h = visible_height();
+            let at = |r: web_sys::DomRect| r.top() + (p.1 + up.1) * z;
+            if let Some(desk) = doc.get_element_by_id("desk").filter(|_| last.flatten() != Some(p)) {
+                let y = at(page.get_bounding_client_rect());
+                let top = desk.get_bounding_client_rect().top() + 70.0;
+                let docked = doc.query_selector(".dock").ok().flatten().map(|d| d.get_bounding_client_rect());
+                let low = docked.filter(|d| d.height() > 0.0).map_or(h, |d| d.top()) - 24.0 - up.1.abs() * z;
+                let by = if y > low { y - low } else { (y - top).min(0.0) };
+                desk.set_scroll_top(desk.scroll_top() + by.round() as i32);
+            }
             let r = page.get_bounding_client_rect();
             let s = HtmlElement::style(&t);
-            let h = window().unwrap().inner_height().unwrap().as_f64().unwrap();
-            let y = (r.top() + (p.1 + up.1) * z).clamp(60.0, h - 60.0);
+            let y = at(r.clone()).clamp(60.0, h - 60.0);
             s.set_property("left", &format!("{}px", r.left() + p.0 * z)).ok();
             s.set_property("top", &format!("{y}px")).ok();
         }
+        Some(p)
     });
     let poly = move |pts: &[(f64, f64)]| {
         let z = zoom.get();
@@ -380,7 +401,7 @@ pub fn Editor(zoom: Signal<f64>) -> impl IntoView {
                 view! {
                     <div
                         class="edbar"
-                        style:left=format!("{}px", b[0].max(0.0) - 6.0)
+                        style:left=format!("min({}px, max(0px, 100% - 520px))", b[0].max(0.0) - 6.0)
                         style:top=format!("{}px", if above { b[1] - 58.0 } else { b[3] + 14.0 })
                         on:pointerdown=|e| {
                             // Keep the keyboard open while a button is used.
