@@ -1,0 +1,180 @@
+# One Google Fonts family per line. "| LICENSE" gives the license from the Google Fonts listing where
+# the font file itself does not state it.
+# Same widths as common commercial fonts
+Arimo
+Tinos
+Cousine
+Carlito
+Caladea
+Gelasio
+# Sans
+Roboto
+Open Sans
+Lato
+Montserrat
+Poppins
+Inter
+Source Sans 3
+Raleway
+Nunito
+Nunito Sans
+Ubuntu | UFL
+Ubuntu Condensed | UFL
+PT Sans
+PT Sans Narrow
+PT Sans Caption
+Noto Sans
+Work Sans
+Rubik
+Mulish
+Quicksand
+Karla
+Barlow
+Barlow Condensed
+Barlow Semi Condensed
+DM Sans
+IBM Plex Sans
+IBM Plex Sans Condensed
+Fira Sans
+Fira Sans Condensed
+Cabin
+Oxygen
+Hind
+Titillium Web
+Josefin Sans
+Dosis
+Exo 2
+Libre Franklin
+Public Sans
+Manrope
+Plus Jakarta Sans
+Figtree
+Outfit
+Urbanist
+Lexend
+Space Grotesk
+Archivo
+Archivo Narrow
+Roboto Condensed
+Oswald
+Asap
+Catamaran
+Heebo
+Assistant
+Red Hat Display
+Red Hat Text
+Be Vietnam Pro
+Sora
+Jost
+Questrial
+Didact Gothic
+Encode Sans
+Signika
+Overpass
+Istok Web
+Commissioner
+Atkinson Hyperlegible
+Albert Sans
+Onest
+Hanken Grotesk
+Instrument Sans
+Comic Neue
+Varela Round
+Comfortaa
+Maven Pro
+News Cycle
+Gothic A1
+Schibsted Grotesk
+Selawik
+Anton
+Bebas Neue
+Archivo Black
+League Spartan
+Teko
+Yanone Kaffeesatz
+# Serif
+Merriweather
+Playfair Display
+Lora
+PT Serif
+Noto Serif
+Source Serif 4
+Roboto Serif
+Roboto Slab
+Libre Baskerville
+EB Garamond
+Cormorant Garamond
+Cormorant
+Crimson Text
+Crimson Pro
+Bitter
+Arvo | OFL
+Zilla Slab
+IBM Plex Serif
+Spectral
+Cardo | OFL
+Vollkorn
+Alegreya
+Alegreya Sans
+Gentium Book Plus
+Old Standard TT
+Libre Caslon Text
+Bodoni Moda
+Domine
+Frank Ruhl Libre
+Newsreader
+Literata
+Fraunces
+DM Serif Display
+DM Serif Text
+STIX Two Text
+Neuton
+Rokkitt
+Josefin Slab
+Slabo 27px
+Cinzel
+Abril Fatface
+Prata
+Unna
+Charis SIL
+# Fixed width
+Roboto Mono
+Source Code Pro
+Fira Code
+Fira Mono
+JetBrains Mono
+IBM Plex Mono
+Inconsolata
+Space Mono
+Ubuntu Mono | UFL
+PT Mono
+Courier Prime
+Noto Sans Mono
+Anonymous Pro | OFL
+# Handwriting, also for signatures
+Caveat
+Dancing Script
+Great Vibes
+Sacramento
+Pacifico
+Satisfy
+Allura
+Alex Brush
+Parisienne
+Homemade Apple
+Mrs Saint Delafield
+Herr Von Muellerhoff
+Kalam
+Patrick Hand
+Indie Flower
+Shadows Into Light
+Permanent Marker
+Courgette
+# Other scripts
+Noto Sans SC
+Noto Sans JP
+Noto Sans KR
+# Computer Modern, the font of LaTeX documents
+deb OFL http://archive.ubuntu.com/ubuntu/pool/universe/f/fonts-cmu/fonts-cmu_0.7.0-5_all.deb usr/share/fonts/truetype/cmu/cmunrm.ttf usr/share/fonts/truetype/cmu/cmunbx.ttf usr/share/fonts/truetype/cmu/cmunti.ttf usr/share/fonts/truetype/cmu/cmunbi.ttf usr/share/fonts/truetype/cmu/cmunsl.ttf usr/share/fonts/truetype/cmu/cmunss.ttf usr/share/fonts/truetype/cmu/cmunsx.ttf usr/share/fonts/truetype/cmu/cmunsi.ttf usr/share/fonts/truetype/cmu/cmunso.ttf usr/share/fonts/truetype/cmu/cmuntt.ttf usr/share/fonts/truetype/cmu/cmuntb.ttf usr/share/fonts/truetype/cmu/cmunit.ttf usr/share/fonts/truetype/cmu/cmuntx.ttf
+# The classic PostScript fonts under other names: Helvetica, Times, Courier, Palatino, Bookman, Century Schoolbook, Avant Garde, Zapf Chancery
+deb GUST http://archive.ubuntu.com/ubuntu/pool/universe/t/tex-gyre/fonts-texgyre_20180621-6_all.deb usr/share/texmf/fonts/opentype/public/tex-gyre/texgyreheros-regular.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyreheros-bold.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyreheros-italic.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyreheros-bolditalic.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyretermes-regular.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyretermes-bold.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyretermes-italic.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyretermes-bolditalic.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyrecursor-regular.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyrecursor-bold.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyrecursor-italic.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyrecursor-bolditalic.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyrepagella-regular.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyrepagella-bold.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyrepagella-italic.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyrepagella-bolditalic.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyrebonum-regular.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyrebonum-bold.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyrebonum-italic.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyrebonum-bolditalic.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyreschola-regular.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyreschola-bold.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyreschola-italic.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyreschola-bolditalic.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyreadventor-regular.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyreadventor-bold.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyreadventor-italic.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyreadventor-bolditalic.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyrechorus-mediumitalic.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyreheroscn-regular.otf usr/share/texmf/fonts/opentype/public/tex-gyre/texgyreheroscn-bold.otf

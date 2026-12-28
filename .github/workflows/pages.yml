@@ -1,0 +1,42 @@
+# Puts the website on GitHub Pages. It waits until Pages is switched on for this repository
+# (Settings, Pages, Source: GitHub Actions).
+name: Website
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    if: github.event.repository.has_pages
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - run: rustup toolchain install stable --profile minimal -t wasm32-unknown-unknown && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: trunk
+      - uses: actions/cache@v4
+        with:
+          path: web/fonts
+          key: fonts-${{ hashFiles('crates/font-library/fonts.lock.json', 'crates/font-library/src/*.rs') }}
+      - run: test -f web/fonts/catalog.json || cargo run --release -p font-library -- fetch web/fonts
+      - run: cd web && trunk build --release
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: web/dist
+      - id: deploy
+        uses: actions/deploy-pages@v4

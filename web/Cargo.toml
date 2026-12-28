@@ -1,0 +1,17 @@
+[package]
+name = "dragonfly-web"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "app"
+path = "src/bin/app.rs"
+
+[[bin]]
+name = "worker"
+path = "src/bin/worker.rs"
+
+[dependencies]
+dragonfly-app = { path = "../crates/app" }

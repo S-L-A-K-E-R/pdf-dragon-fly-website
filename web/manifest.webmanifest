@@ -1,0 +1,9 @@
+{
+  "name": "PDF Dragonfly",
+  "short_name": "Dragonfly",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#13202b",
+  "theme_color": "#13202b",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
