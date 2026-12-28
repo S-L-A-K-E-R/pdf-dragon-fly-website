@@ -64,6 +64,14 @@ pub fn begin(a: App, g: Goal) {
     });
 }
 
+fn example(a: App) {
+    let data = js_sys::Uint8Array::from(include_bytes!("../example.pdf").as_slice());
+    let f = host::Picked { name: "The dragonfly pond.pdf".into(), data, path: None };
+    spawn_local(async move {
+        a.open(f, None).await;
+    });
+}
+
 #[component]
 pub fn Home() -> impl IntoView {
     let a = app();
@@ -86,9 +94,10 @@ pub fn Home() -> impl IntoView {
                     {icon("folder")}
                     "Open a PDF"
                 </button>
-                <span class="hint">
+                <span class="hint mouse">
                     {if host::is_desktop() { "or drop files anywhere in this window" } else { "or drop files anywhere on this page" }}
                 </span>
+                <button class="chip" on:click=move |_| example(a)>"Try it with an example"</button>
             </div>
             <Show when=move || a.tabs.with(|t| !t.is_empty())>
                 <div class="open-now">

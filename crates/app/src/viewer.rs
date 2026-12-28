@@ -45,6 +45,14 @@ pub fn paint(c: &HtmlCanvasElement, w: u32, h: u32, px: &Uint8Array) {
     }
 }
 
+/// Shows each drawn pixel as one pixel of the screen. The picture is a little larger than the page
+/// because its size is rounded up; squeezing it would drop a column of pixels.
+fn snug(c: &HtmlCanvasElement, w: u32, h: u32, drawn: (f64, f64)) {
+    let s = HtmlElement::style(c);
+    s.set_property("width", &format!("{}%", 100.0 * f64::from(w) / drawn.0)).ok();
+    s.set_property("height", &format!("{}%", 100.0 * f64::from(h) / drawn.1)).ok();
+}
+
 fn desk() -> Option<HtmlElement> {
     window()?.document()?.get_element_by_id("desk")?.dyn_into().ok()
 }
@@ -275,6 +283,7 @@ fn Page(tab: Tab, index: Signal<usize>, size: PageSize, seen: RwSignal<(usize, u
                 match (r, px, canvas.get_untracked()) {
                     (Resp::Picture { width, height }, Some(px), Some(c)) => {
                         paint(&c, width, height, &px);
+                        snug(&c, width, height, (w * s, h * s));
                         c.set_class_name("ready");
                     }
                     (Resp::Failed(m), ..) => leptos::logging::warn!("page {page} rev {rev}: {m}"),
@@ -306,6 +315,7 @@ fn Page(tab: Tab, index: Signal<usize>, size: PageSize, seen: RwSignal<(usize, u
                         && let Some(Some(c)) = canvas.try_get_untracked()
                     {
                         paint(&c, width, height, &px);
+                        snug(&c, width, height, (w * s, h * s));
                     }
                     let Some((_, again)) = drawing.try_get_value() else { return };
                     drawing.set_value((again, false));

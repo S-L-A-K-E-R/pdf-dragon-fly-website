@@ -485,6 +485,8 @@ pub fn FontNotes() -> impl IntoView {
                 .unwrap_or_default()
         })
     });
+    // Closed notes stay closed until another font or more letters are concerned.
+    let closed = RwSignal::new(vec![]);
     let crowded = Memo::new(move |_| a.edit.with(|e| e.as_ref().is_some_and(|e| e.view.crowded)));
     view! {
         <div class="notes" on:pointerdown=|e| e.prevent_default()>
@@ -492,7 +494,8 @@ pub fn FontNotes() -> impl IntoView {
                 <div class="note slim">"This text now runs into something next to it. Shorten it, make it smaller, or move it."</div>
             </Show>
             {move || {
-                notes.get().into_iter().map(|n| {
+                notes.get().into_iter().filter(|n| closed.with(|c| !c.contains(n))).map(|n| {
+                    let this = n.clone();
                     let letters = n.letters.chars().map(|c| c.to_string()).collect::<Vec<_>>().join(" ");
                     let title = format!("{} has no “{letters}” in this PDF", n.font);
                     let text = match (&n.using, n.how) {
@@ -509,6 +512,9 @@ pub fn FontNotes() -> impl IntoView {
                     view! {
                         <div class="note">
                             <span class="note-icon">{icon("font")}</span>
+                            <button class="btn note-x" title="Close" on:click=move |_| closed.update(|c| c.push(this.clone()))>
+                                {icon("cross")}
+                            </button>
                             <div>
                                 <b>{title}</b>
                                 <p>{text}</p>

@@ -60,7 +60,8 @@ pub fn Grid(tab: Tab) -> impl IntoView {
             <div class="grid-head">
                 <div>
                     <h2>"Organize pages"</h2>
-                    <p>"Drag to reorder. Pick several with Shift or Ctrl, or tap the circles."</p>
+                    <p class="mouse">"Drag to reorder. Pick several with Shift or Ctrl, or with the circles."</p>
+                    <p class="touch">"Hold a page, then move it. Tap the circles to pick several."</p>
                 </div>
                 <button
                     class="btn"

@@ -515,10 +515,10 @@ impl App {
             ask(Req::EditText { text }).await;
         }
         self.edit.set(None);
-        if let Resp::State(s) = ask(Req::EditDone).await {
-            if changed {
-                self.took(tab, s);
-            }
+        if let Resp::State(s) = ask(Req::EditDone).await
+            && changed
+        {
+            self.took(tab, s);
         }
     }
 
