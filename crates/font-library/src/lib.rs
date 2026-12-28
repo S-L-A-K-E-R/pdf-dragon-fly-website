@@ -45,11 +45,16 @@ fn hash(b: &[u8]) -> String {
 
 /// Reads a font out of a Debian package.
 fn unpack(deb: &[u8], inside: &str) -> Res<Vec<u8>> {
+    // Many fonts share a package: the first one unpacks it while the others wait.
+    static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
     let dir = std::env::temp_dir().join(format!("font-library-{}", hash(deb)));
+    let guard = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
     if !dir.exists() {
         let file = dir.with_extension("deb");
         std::fs::write(&file, deb)?;
         let part = dir.with_extension("part");
+        // What an interrupted run left behind.
+        std::fs::remove_dir_all(&part).ok();
         std::fs::create_dir_all(&part)?;
         let done = match Command::new("dpkg-deb").arg("-x").arg(&file).arg(&part).status() {
             Ok(s) => s.success(),
@@ -76,6 +81,7 @@ fn unpack(deb: &[u8], inside: &str) -> Res<Vec<u8>> {
         }
         std::fs::rename(part, &dir)?;
     }
+    drop(guard);
     Ok(std::fs::read(dir.join(inside))?)
 }
 
